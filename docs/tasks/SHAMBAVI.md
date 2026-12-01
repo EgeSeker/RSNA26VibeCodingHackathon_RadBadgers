@@ -9,7 +9,7 @@ Workstream B. Spec: `CLAUDE.md` §4, §8, §10. Start each session with: `Read C
 
 - [ ] Clone the repo, create a branch `shambavi/headsup`, run `npm install` and `npm run dev` once the scaffold lands.
 - [ ] Read `CLAUDE.md` §1, §3 (rules 4–6, 15), §4, §8 and §10.
-- [ ] Redeem Copilot Max (`github.com/redeem`) and copy `CLAUDE.md` to `AGENTS.md` locally if using Copilot.
+- [ ] copy `CLAUDE.md` to `AGENTS.md` locally if using Copilot.
 
 ## Step 1 — Patient intake `/p/[token]` (Mon, P0-2)
 
