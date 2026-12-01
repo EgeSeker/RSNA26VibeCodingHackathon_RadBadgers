@@ -2,7 +2,7 @@
  * The /api/fhir route handlers, called with Request objects: MIME type, caching, status codes,
  * URL decoding, the service base, POST _search, history and the base URL, read-only writes.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as baseGet, POST as basePost } from '@/app/api/fhir/route';
 import { GET as metadata, POST as postMetadata } from '@/app/api/fhir/metadata/route';
 import { DELETE as deleteSearch, GET as searchRoute, POST as postType } from '@/app/api/fhir/[type]/route';
@@ -17,6 +17,7 @@ const ORIGIN = 'http://localhost:3101';
 const params = <T>(p: T) => ({ params: Promise.resolve(p) });
 
 beforeEach(() => { resetStoreForTests(); resetRateLimitsForTests(); });
+afterEach(() => { vi.useRealTimers(); });
 afterAll(() => stopClockLoop());
 
 async function expectFhir(res: Response, status: number) {
@@ -102,6 +103,7 @@ describe('/api/fhir routes', () => {
     expect(body.link[0].url).toBe(`${ORIGIN}/api/fhir/Appointment?patient=pt-marcus`);
     await expectFhir(await postSearch('Appointment', '{"patient":"pt-marcus"}', 'application/json'), 415);
     await expectFhir(await postSearch('Observation', 'x=1'), 404);
+    vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 });   // no refill mid-test under a loaded suite
     for (let i = 0; i < 60; i++) expect((await postSearch('Device', '', undefined, '10.7.7.7')).status).toBe(200);
     const limited = await expectFhir(await postSearch('Device', '', undefined, '10.7.7.7'), 429);
     expect(limited.issue[0].code).toBe('throttled');

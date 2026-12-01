@@ -65,8 +65,8 @@ Do these in this order. Each is independent; stop wherever time runs out.
 
 ## Hand-off from Shambavi (Dec 1)
 
-- [ ] Review and merge `shambavi/headsup` (HeadsUp pages, `src/ai/fallback.ts`, `src/engine/readiness.ts`). The only core file it touches is the documented one-line triage switch in `src/server/triage.ts`.
-- [ ] `src/server/reducers/concerns.ts` still imports `chipLabels` from `../fallback-stub`. Switch it to `@/ai/fallback` (same labels). Then `fallback-stub.ts` and its test can be deleted.
+- [x] Review and merge `shambavi/headsup` (HeadsUp pages, `src/ai/fallback.ts`, `src/engine/readiness.ts`). The only core file it touches is the documented one-line triage switch in `src/server/triage.ts`. *(Ege, Dec 1: merged into main.)*
+- [x] `src/server/reducers/concerns.ts` still imports `chipLabels` from `../fallback-stub`. Switch it to `@/ai/fallback` (same labels). Then `fallback-stub.ts` and its test can be deleted. *(Ege, Dec 1: done in the merge.)*
 
 ## Rules to keep in mind
 

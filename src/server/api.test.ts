@@ -1,5 +1,5 @@
 /** The route handlers, called directly with Request objects. */
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/actions/route';
 import { GET } from '@/app/api/state/route';
 import { stopClockLoop } from './clock';
@@ -18,7 +18,14 @@ function post(body: unknown, ip = '10.0.0.1') {
 }
 
 beforeEach(() => { resetStoreForTests(); resetRateLimitsForTests(); });
+afterEach(() => { vi.useRealTimers(); });
 afterAll(() => stopClockLoop());
+
+/**
+ * Freeze the wall clock the rate limiter reads, so buckets cannot refill mid-test. Without it the
+ * global bucket (2 tokens a second) refilled while 120 requests ran under a loaded parallel suite.
+ */
+const freezeWallClock = () => vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 });
 
 describe('GET /api/state', () => {
   it('returns state without history and log by default, and { unchanged } for the current version', async () => {
@@ -81,6 +88,7 @@ describe('POST /api/actions', () => {
   });
 
   it('429 after 20 public actions per minute from one IP; other IPs and staff actions are not limited', async () => {
+    freezeWallClock();
     const open = { actor: 'patient', action: { type: 'patient.open', token: MARCUS_TOKEN } };
     for (let i = 0; i < 20; i++) expect((await post(open, '10.9.9.9')).status).toBe(200);
     const limited = await post(open, '10.9.9.9');
@@ -91,6 +99,7 @@ describe('POST /api/actions', () => {
   });
 
   it('429 after 120 public actions per minute in total, even when every request claims a new X-Forwarded-For (#12)', async () => {
+    freezeWallClock();
     const open = { actor: 'patient', action: { type: 'patient.open', token: MARCUS_TOKEN } };
     for (let i = 0; i < 120; i++) expect((await post(open, `10.1.${i >> 8}.${i & 255}`)).status).toBe(200);
     const limited = await post(open, '10.2.0.1');
