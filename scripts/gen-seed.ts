@@ -312,7 +312,7 @@ const mr1ReadyAt = addMinutes(mr1Next.start, -(A.PREP_LEAD_MIN + A.SAFETY_BUFFER
 const mr1WakeStart = addMinutes(mr1ReadyAt, -mr1Standby.wakeMin);
 const mr1NapStart = addMinutes(mr1GapStart, mr1Standby.enterMin);
 const naps: Nap[] = [{
-  id: `nap-MR-1-${mmdd(PREV_DAY)}-overnight`,
+  id: `nap-MR-1-${mr1Next.id}`,
   scannerId: 'MR-1', lowPowerId: 'standby', kind: 'overnight',
   gapStart: mr1GapStart, nextSlotId: mr1Next.id,
   napStart: mr1NapStart, wakeStart: mr1WakeStart, readyAt: mr1ReadyAt,

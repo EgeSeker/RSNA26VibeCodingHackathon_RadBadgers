@@ -222,6 +222,7 @@ export interface Concern {
 }
 
 export interface Nap {
+  /** `nap-<scannerId>-<nextSlotId>`: one nap per gap, stable across recomputes. */
   id: string; scannerId: string; lowPowerId: string; kind: NapKind;
   gapStart: ISO; nextSlotId?: string; napStart: ISO; wakeStart: ISO;
   /** When wake-up finishes: readyBy − SAFETY_BUFFER_MIN ("ready 1:45 PM" on the card). */
@@ -294,6 +295,8 @@ export interface AppState {
   history: DaySummary[]; log: LoggedAction[];
   /** ADDED: the scenario the runner is playing, if any. */
   scenario?: { name: string; mode: ScenarioMode };
+  /** ADDED: the engine's current "Why not?" list (gaps with no nap), refreshed after every action and tick. */
+  refusals?: NapRefusal[];
   /** ADDED: latest AI or template text. Absent until generated. */
   brief?: DayBrief;
   weeklySummary?: WeeklySummary;

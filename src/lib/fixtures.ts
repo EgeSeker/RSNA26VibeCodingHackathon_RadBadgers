@@ -7,7 +7,7 @@ import type { GapDecision, Nap } from './types.ts';
 
 /** T1: MR-2 lunch nap before Marcus (2:10 PM), no extra setup. As planned at 11:00 AM. */
 export const FIXTURE_NAP_T1: Nap = {
-  id: 'nap-MR-2-1201-1220',
+  id: 'nap-MR-2-slot-marcus',
   scannerId: 'MR-2', lowPowerId: 'standby', kind: 'gap',
   gapStart: '2026-12-01T12:20:00-06:00', nextSlotId: 'slot-marcus',
   napStart: '2026-12-01T12:22:00-06:00', wakeStart: '2026-12-01T13:35:00-06:00', readyAt: '2026-12-01T13:55:00-06:00',
