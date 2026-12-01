@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { POST } from '@/app/api/actions/route';
 import { GET } from '@/app/api/state/route';
 import { stopClockLoop } from './clock';
-import { resetRateLimitsForTests } from './ratelimit';
+import { GLOBAL_RATE_KEY, clientKey, resetRateLimitsForTests } from './ratelimit';
 import { getState, resetStoreForTests } from './store';
 import { MARCUS_TEXT, MARCUS_TOKEN } from './test-helpers';
 
@@ -49,10 +49,10 @@ describe('POST /api/actions', () => {
     const res = await post({ actor: 'Dana K.', action: { type: 'concern.submit', token: MARCUS_TOKEN, text: MARCUS_TEXT } });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ ok: true, version: v0 + 1, result: { submissionId: 'sub-0005', concernIds: ['c-0005'] } });
+    expect(body).toEqual({ ok: true, version: v0 + 1, result: { submissionId: 'sub-0006', concernIds: ['c-0006'] } });
     expect(getState().log.at(-1)!.actor).toBe('patient');
     const state = await (await GET(new Request(`${BASE}/api/state`))).json();
-    expect(state.state.concerns.at(-1)).toMatchObject({ id: 'c-0005', category: 'claustrophobia_anxiety' });
+    expect(state.state.concerns.at(-1)).toMatchObject({ id: 'c-0006', category: 'claustrophobia_anxiety' });
   });
 
   it('400 on invalid JSON or an invalid action (with zod issues)', async () => {
@@ -88,5 +88,17 @@ describe('POST /api/actions', () => {
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
     expect((await post(open, '10.9.9.8')).status).toBe(200);
     expect((await post({ actor: 'presenter', action: { type: 'sim.speed', speed: 60 } }, '10.9.9.9')).status).toBe(200);
+  });
+
+  it('429 after 120 public actions per minute in total, even when every request claims a new X-Forwarded-For (#12)', async () => {
+    const open = { actor: 'patient', action: { type: 'patient.open', token: MARCUS_TOKEN } };
+    for (let i = 0; i < 120; i++) expect((await post(open, `10.1.${i >> 8}.${i & 255}`)).status).toBe(200);
+    const limited = await post(open, '10.2.0.1');
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+    // A client key can never be the global bucket's key.
+    expect(clientKey(new Headers({ 'x-forwarded-for': GLOBAL_RATE_KEY }))).not.toBe(GLOBAL_RATE_KEY);
+    // Staff actions are not limited.
+    expect((await post({ actor: 'presenter', action: { type: 'sim.speed', speed: 60 } }, '10.2.0.2')).status).toBe(200);
   });
 });

@@ -2223,6 +2223,34 @@
         "by": "Kim L.",
         "at": "2026-11-30T09:15:00-06:00"
       }
+    },
+    {
+      "id": "c-0005",
+      "submissionId": "sub-0005",
+      "slotId": "MR-1-1201-1115",
+      "patientId": "pt-006",
+      "source": "patient",
+      "language": "en",
+      "englishText": "My knee hurts when it is straight for a long time. I may need to move during the scan.",
+      "resolveBy": "2026-12-01T10:15:00-06:00",
+      "createdAt": "2026-11-30T17:30:00-06:00",
+      "rawText": "My knee hurts when it is straight for a long time. I may need to move during the scan.",
+      "category": "pain_positioning",
+      "severity": "needs_action",
+      "ownerRole": "technologist",
+      "assignee": "Omar F.",
+      "status": "assigned",
+      "assignedAt": "2026-11-30T17:52:00-06:00",
+      "ai": {
+        "summary": "Knee pain when held straight for long; may need positioning support.",
+        "suggestedActions": [
+          "Plan cushions or a knee support",
+          "Allow extra positioning time"
+        ],
+        "redFlags": [],
+        "replyDraft": "Thank you for telling us. A technologist will plan ways to keep you comfortable during the scan.",
+        "source": "fallback"
+      }
     }
   ],
   "naps": [

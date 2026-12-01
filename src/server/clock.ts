@@ -5,14 +5,15 @@
  * - now(): sim time, from state.clock.now. Everything else uses this.
  * - A real-time loop (every SIM_TICK_MS = 500 ms, created once and kept on
  *   globalThis) advances sim time by speed × elapsed real time while playing,
- *   in sim.tick steps of at most one sim minute, and never past the next
+ *   in sim.tick steps that stop at every whole sim minute, and never past the next
  *   scripted event (nextEventTime, provided by the scenario runner).
  * - wallClockMs(): real time, for things that must not follow the sim
  *   (rate limiting).
  */
 import { SIM_TICK_MS } from '@/lib/config';
-import { addMinutes, minISO, toMs, toZonedISO } from '@/lib/format';
+import { toMs, toZonedISO } from '@/lib/format';
 import type { ISO } from '@/lib/types';
+import { nextTickAt } from './reducers/sim';
 import { nextEventTime } from './sim-hooks';
 import { dispatch, getState } from './store';
 
@@ -43,13 +44,15 @@ export function now(): ISO {
 }
 
 /**
- * Advance sim time to `to` with sim.tick steps of at most one sim minute, so
- * time-based transitions never skip. Returns the number of ticks dispatched.
+ * Advance sim time to `to` with sim.tick steps that stop at every whole sim minute
+ * (nextTickAt), so time-based transitions never skip and engine events (gap starts,
+ * offers) land on the minute grid even when the loop's steps fall on odd seconds.
+ * Returns the number of ticks dispatched.
  */
 export function advance(to: ISO): number {
   let ticks = 0;
   while (toMs(now()) < toMs(to)) {
-    const next = minISO(addMinutes(now(), 1), to);
+    const next = nextTickAt(now(), to);
     try {
       dispatch({ type: 'sim.tick', now: next }, 'clock');
     } catch (err) {

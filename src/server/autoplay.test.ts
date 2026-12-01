@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addMinutes, toMs } from '@/lib/format';
 import type { AppState, Nap, Scanner } from '@/lib/types';
-import { advance, stopClockLoop } from './clock';
+import { advance, loopStep, stopClockLoop } from './clock';
 import { ensureScenarioRunner, resetScenarioRunnerForTests, scenarioStatus } from './scenario';
 import { dispatch, getState, resetStoreForTests } from './store';
 import { at } from './test-helpers';
@@ -80,6 +80,7 @@ describe('autoplay: a-day-at-lakeside, 6:00 AM → 7:05 PM', () => {
     expect(scenarioStatus().errors).toEqual([]);
     expect(end.clock).toMatchObject({ now: at('19:05'), playing: false });
     expect(scenarioStatus().next).toBeUndefined();
+    expect(end.scenario).toEqual({ name: 'a-day-at-lakeside', mode: 'autoplay' });   // no beat left
   });
 
   it('MR-1 wakes from its seeded overnight standby and is ready at 6:45 AM with 57.333 kWh (T6)', () => {
@@ -199,7 +200,7 @@ describe('autoplay: no-standby (T8)', () => {
 describe('interactive mode', () => {
   afterAll(() => { stopClockLoop(); resetScenarioRunnerForTests(); });
 
-  it('plays patient events but skips staff events, so the presenter performs them', () => {
+  it('plays patient events but does not dispatch staff events, so the presenter performs them', () => {
     resetStoreForTests();
     resetScenarioRunnerForTests();
     ensureScenarioRunner();
@@ -209,8 +210,54 @@ describe('interactive mode', () => {
     const elena = s.concerns.filter((c) => c.patientId === 'pt-elena');
     expect(elena).toHaveLength(2);
     expect(elena.every((c) => c.status === 'new')).toBe(true);
-    expect(scenarioStatus().next).toMatchObject({ at: at('11:05'), label: expect.stringContaining('Marcus') });
+    // Staff beats are still stop points: the next one is Omar's 8:02 click (8:00 is already past).
+    const next = { at: at('08:02'), label: expect.stringContaining('Omar F. starts'), staff: true };
+    expect(scenarioStatus().next).toMatchObject(next);
+    // While the clock waits at 8:00, the hub names the click due now (Omar's 8:00 beat).
+    expect(s.scenario!.next).toMatchObject({ at: at('08:00'), label: expect.stringContaining('Omar F.'), staff: true });
+    expect(scenarioStatus().fired.map((f) => f.label)).toContain('Scheduler Kim L. takes the interpreter request');
     expect(scenarioStatus().errors).toEqual([]);
+  }, 60_000);
+
+  it('sim.jump and a playing clock stop at every staff beat, and the clock pauses there (#11, #24)', () => {
+    resetStoreForTests();
+    resetScenarioRunnerForTests();
+    ensureScenarioRunner();
+    dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'interactive' }, 'presenter');
+    const stops: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      dispatch({ type: 'sim.jump' }, 'presenter');
+      stops.push(getState().clock.now.slice(11, 16));
+    }
+    expect(stops).toEqual(['06:30', '07:40', '07:48', '08:00']);
+    expect(getState().concerns.filter((c) => c.patientId === 'pt-elena').every((c) => c.status === 'new')).toBe(true);
+    expect(getState().scenario!.next).toMatchObject({ at: at('08:00'), staff: true });
+
+    // Playing: the clock runs past the 6:30 marker, then pauses itself at the 7:48 staff beat.
+    resetStoreForTests();
+    resetScenarioRunnerForTests();
+    ensureScenarioRunner();
+    dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'interactive' }, 'presenter');
+    dispatch({ type: 'sim.speed', speed: 300 }, 'presenter');
+    dispatch({ type: 'sim.play' }, 'presenter');
+    for (let i = 0; i < 40 && getState().clock.playing; i++) loopStep(2000);
+    expect(getState().clock).toMatchObject({ now: at('07:48'), playing: false });
+    expect(getState().log.at(-1)).toMatchObject({ actor: 'scenario', action: { type: 'sim.pause' } });
+    // The presenter clicks the beat, then plays on.
+    expect(getState().concerns.find((c) => c.patientId === 'pt-elena' && c.category === 'language_interpreter')!.status).toBe('new');
+    expect(scenarioStatus().errors).toEqual([]);
+  }, 60_000);
+
+  it('autoplay keeps state.scenario.next on the next beat', () => {
+    resetStoreForTests();
+    resetScenarioRunnerForTests();
+    ensureScenarioRunner();
+    dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'autoplay' }, 'presenter');
+    expect(getState().scenario!.next).toMatchObject({ at: at('06:30'), staff: false });
+    dispatch({ type: 'sim.jump', to: at('07:45') }, 'presenter');
+    dispatch({ type: 'sim.jump', to: at('07:45') }, 'presenter');
+    expect(getState().clock.now).toBe(at('07:40'));
+    expect(getState().scenario!.next).toEqual({ at: at('07:48'), label: 'Scheduler Kim L. takes the interpreter request', staff: true });
   }, 60_000);
 
   it('sim.jump stops at the next scripted event and fires it', () => {
@@ -229,4 +276,22 @@ describe('interactive mode', () => {
     expect(() => dispatch({ type: 'sim.reset', scenario: 'nope', mode: 'autoplay' }, 'presenter'))
       .toThrow(expect.objectContaining({ status: 404 }));
   });
+});
+
+describe('interactive mode names every click due now', () => {
+  it('at 7:48 the hub names all three of Kim L.\'s beats, and at 11:20 the comfort plan', () => {
+    resetStoreForTests();
+    resetScenarioRunnerForTests();
+    ensureScenarioRunner();
+    dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'interactive' }, 'presenter');
+    while (getState().clock.now !== at('07:48')) dispatch({ type: 'sim.jump' }, 'presenter');
+    const next = getState().scenario!.next!;
+    expect(next).toMatchObject({ at: at('07:48'), staff: true });
+    expect(next.label).toContain('takes the interpreter request');
+    expect(next.label).toContain('approved reply');
+    expect(next.label).toContain('books the interpreter');
+    while (getState().clock.now !== at('11:20')) dispatch({ type: 'sim.jump' }, 'presenter');
+    expect(getState().scenario!.next!.label).toContain('Comfort plan');
+    expect(scenarioStatus().errors).toEqual([]);
+  }, 60_000);
 });

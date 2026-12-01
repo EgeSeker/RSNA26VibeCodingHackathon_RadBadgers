@@ -92,6 +92,28 @@ describe('findGaps (§7.2 step 2)', () => {
     expect(findGaps(s, 'MR-2', at('12:25')).map((g) => g.nextSlotId)).not.toContain('slot-marcus');
   });
 
+  it('#5: an overnight gap stays overnight after local midnight (kind from the natural start, not from now)', () => {
+    const next = addDays(DEMO_DATE, 1);
+    const gap = findGaps(SEED, 'MR-1', at('00:30', next)).find((g) => g.nextSlotId === 'MR-1-1202-0700');
+    expect(gap).toMatchObject({ start: at('00:30', next), naturalStart: at('19:00'), kind: 'overnight' });
+  });
+
+  it('#23: naturalStart is the end of the latest slot that ended, completed exams included, not a QA/service slot', () => {
+    const s = seedWith((x) => {
+      for (const sl of x.slots) if (sl.end <= at('12:10') && sl.start.startsWith(DEMO_DATE)) sl.status = 'completed';
+    });
+    const ct2 = findGaps(s, 'CT-2', at('12:10')).find((g) => g.nextSlotId === 'CT-2-1201-1340');
+    expect(ct2).toMatchObject({ start: at('12:10'), naturalStart: at('12:10'), prevSlotId: 'CT-2-1201-0800' });
+    const ct1 = findGaps(s, 'CT-1', at('12:10')).find((g) => g.nextSlotId === 'CT-1-1201-1330');
+    expect(ct1).toMatchObject({ start: at('12:10'), naturalStart: at('12:00') });
+    // With no earlier slot the natural start is the gap start.
+    expect(findGaps(SEED, 'MR-2', at('06:00'))[0].naturalStart).toBe(at('06:00'));
+    // A freed (moved) slot does not count: Elena's 10:30 slot is skipped.
+    const freed = seedWith((x) => { x.slots.find((sl) => sl.id === 'slot-elena')!.status = 'moved'; });
+    const t8 = findGaps(freed, 'MR-2', at('11:20')).find((g) => g.nextSlotId === 'MR-2-1201-1130');
+    expect(t8).toMatchObject({ start: at('11:20'), naturalStart: at('10:15') });
+  });
+
   it('openedAt comes from an open or released gap decision overlapping the gap', () => {
     const s = seedWith((x) => {
       x.slots.find((sl) => sl.id === 'slot-elena')!.status = 'moved';

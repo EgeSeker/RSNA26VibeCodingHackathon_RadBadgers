@@ -9,7 +9,8 @@
  * Event format:
  *   { "at": "HH:mm", "actor": "Kim L." | "patient" | …, "staff": true|false,
  *     "p1"?: true, "label": "…", "action"?: { …an Action, with symbolic refs… } }
- * - `staff: true` events are skipped in interactive mode (the presenter clicks them).
+ * - `staff: true` events are not dispatched in interactive mode (the presenter clicks
+ *   them); they still stop the clock and "Next event" there, and pause the clock.
  * - `p1: true` events need a P1 feature that is not built yet and are always skipped.
  * - An event without `action` is a marker: it does nothing, but the clock and
  *   "Next event" stop there.
@@ -23,6 +24,8 @@
  *   "standby": [patientIds]  keep only these standby entries ([] = empty list).
  */
 import { z } from 'zod';
+import { atLocal, toMs } from '@/lib/format';
+import type { ISO } from '@/lib/types';
 import lakeside from '../../data/scenarios/a-day-at-lakeside.json';
 import noStandby from '../../data/scenarios/no-standby.json';
 
@@ -57,6 +60,39 @@ const FILES: Record<string, unknown> = {
 export const SCENARIO_NAMES = Object.keys(FILES);
 
 const cache = new Map<string, Scenario>();
+
+const beatCache = new Map<string, { atMs: number; beat: { at: ISO; label: string; staff: boolean } }[]>();
+
+/**
+ * The next scripted beat after `now` (`p1` events never play), for `state.scenario.next`.
+ * The runner fires every event at or before now after each dispatch, so the first event
+ * strictly after now is the next one. Staff beats are included in both modes: in
+ * interactive mode they are where the presenter clicks.
+ */
+export function nextScenarioEvent(
+  name: string, date: string, now: ISO, mode: 'autoplay' | 'interactive' = 'autoplay',
+): { at: ISO; label: string; staff: boolean } | undefined {
+  const key = `${name} ${date}`;
+  let beats = beatCache.get(key);
+  if (!beats) {
+    const scenario = getScenario(name);
+    if (!scenario) return undefined;
+    beats = scenario.events.filter((ev) => !ev.p1).map((ev) => {
+      const at = atLocal(date, ev.at);
+      return { atMs: toMs(at), beat: { at, label: ev.label, staff: ev.staff } };
+    });
+    beatCache.set(key, beats);
+  }
+  const nowMs = toMs(now);
+  // Interactive: while the clock waits on staff beats due now, name them (all of them)
+  // so the presenter knows which clicks to make.
+  if (mode === 'interactive') {
+    const due = beats.filter((b) => b.beat.staff && b.atMs === nowMs);
+    if (due.length) return { at: due[0].beat.at, label: due.map((b) => b.beat.label).join(' · '), staff: true };
+  }
+  return beats.find((b) => b.atMs > nowMs)?.beat;
+}
+
 
 /** The parsed scenario, or undefined for an unknown name. Throws if the file is malformed. */
 export function getScenario(name: string): Scenario | undefined {

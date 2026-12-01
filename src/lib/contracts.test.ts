@@ -18,6 +18,7 @@ import {
 } from './fixtures';
 import { addMinutes, compareISO, minutesBetween, toMs, toZonedISO } from './format';
 import { resolveByFor } from './rules';
+import { planNaps } from '../engine/powernap';
 import {
   CONCERN_CATEGORIES, CONCERN_SEVERITIES, CONCERN_STATUSES, NAP_STATUSES, ROLES, SLOT_KINDS,
   SLOT_PRIORITIES, SLOT_STATUSES, type AppState,
@@ -386,6 +387,21 @@ describe('data/seed.json', () => {
       expect(c.assignedAt).toMatch(ISO_RE);
       expect(compareISO(c.createdAt, c.assignedAt!)).toBeLessThan(0);
     }
+  });
+
+  it('#26: has an open overrun-prone concern before the MR-1 lunch gap, so L3 shows on /day', () => {
+    const c = seed.concerns.find((x) => x.slotId === 'MR-1-1201-1115')!;
+    expect(c).toMatchObject({ category: 'pain_positioning', status: 'assigned', assignee: 'Omar F.', ownerRole: 'technologist' });
+    expect(c.assignedAt).toMatch(ISO_RE);
+    // At 11:00 the planned MR-1 lunch nap (gap 12:00 → 1:00 PM) drops to medium confidence (§7.2 step 7, L3).
+    const now = '2026-12-01T11:00:00-06:00';
+    const { naps } = planNaps({ ...seed, clock: { ...seed.clock, now } }, now, resolveAssumptions());
+    const lunch = naps.find((n) => n.id === 'nap-MR-1-MR-1-1201-1300')!;
+    expect(lunch).toMatchObject({ status: 'planned', lowPowerId: 'eco', confidence: 'medium' });
+    expect(lunch.reasons).toContain('conf_overrun_risk');
+    // No scripted nap is touched: the MR-2 lunch nap (T1/T2) and the CT-1 nap (T5) keep high confidence.
+    expect(naps.find((n) => n.scannerId === 'MR-2' && n.nextSlotId === 'slot-marcus')!.confidence).toBe('high');
+    expect(naps.find((n) => n.scannerId === 'CT-1' && n.gapStart === '2026-12-01T12:00:00-06:00')!.confidence).toBe('high');
   });
 
   it('has standby patients who opened their link (a rescued slot is never "no response")', () => {

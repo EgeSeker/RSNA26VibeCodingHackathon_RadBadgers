@@ -8,7 +8,7 @@
  * and keep `safeTriage` below as the guard.
  */
 import {
-  TriageResultSchema, type ActionOf, type TriageFn, type TriageInput, type TriageResult,
+  TriageResultSchema, type Action, type ActionOf, type DispatchResult, type TriageFn, type TriageInput, type TriageResult,
 } from '@/lib/actions';
 import { aiConfig } from '@/lib/config';
 import type { AppState } from '@/lib/types';
@@ -66,4 +66,23 @@ export function startAiTriage(submissionId: string, input: TriageInput): void {
   if (aiConfig().provider === 'mock') return;
   void submissionId;
   void input;
+}
+
+/**
+ * The one post-submit hook, called after a successful dispatch of `concern.submit` by
+ * both the POST route and the scenario runner, so scripted submissions (Elena, Marcus)
+ * can use the baked AI cache too (§10). Never throws and never blocks: the AI result
+ * comes back later as a `concern.triaged` action. Returns the input it started with
+ * (undefined when there was nothing to do), for tests.
+ */
+export function afterSubmit(state: AppState, action: Action, result: DispatchResult | undefined): TriageInput | undefined {
+  if (action.type !== 'concern.submit' || !result?.submissionId) return undefined;
+  try {
+    const input = aiTriageInput(state, result.submissionId, action);
+    if (input) startAiTriage(result.submissionId, input);
+    return input;
+  } catch (err) {
+    console.error('post-submit AI triage could not start; the fallback result stands', err);
+    return undefined;
+  }
 }

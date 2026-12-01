@@ -10,11 +10,11 @@
  * Server only. Browsers read through GET /api/state and write through POST /api/actions.
  */
 import { UNLOGGED_ACTION_TYPES, type Action, type ActionType } from '@/lib/actions';
-import { addMinutes, minISO, toMs } from '@/lib/format';
+import { toMs } from '@/lib/format';
 import type { AppState, ISO } from '@/lib/types';
 import { recompute } from './recompute';
 import { reduce, type DispatchResult } from './reducers';
-import { jumpTarget } from './reducers/sim';
+import { assertJumpInRange, jumpTarget, nextTickAt } from './reducers/sim';
 import { loadSeed } from './seed';
 import { nextEventTime } from './sim-hooks';
 
@@ -53,9 +53,10 @@ const UNLOGGED = new Set<ActionType>(UNLOGGED_ACTION_TYPES);
 
 /**
  * Apply an action. Throws DispatchError (status 400/404/409) when it does not
- * apply; state is then unchanged. `sim.jump` is expanded into ticks of at most one
- * sim minute, so time-based transitions and engine events never skip, and it
- * stops at the next scripted event.
+ * apply; state is then unchanged. `sim.jump` is expanded into ticks on whole sim
+ * minutes (nextTickAt), so time-based transitions and engine events never skip and
+ * land on the minute grid; it stops at the next scripted event and is refused (400)
+ * more than MAX_JUMP_HOURS ahead.
  */
 export function dispatch(action: Action, actor: string): { state: AppState; result?: DispatchResult } {
   const rt = runtime();
@@ -67,11 +68,11 @@ export function dispatch(action: Action, actor: string): { state: AppState; resu
     const prev = rt.state;
     let logged: Action = action;
     if (action.type === 'sim.jump') {
+      assertJumpInRange(prev.clock.now, action.to);
       const target = jumpTarget(prev.clock.now, action.to, nextEventTime());
       next = prev;
       while (toMs(next.clock.now) < toMs(target)) {
-        const to = minISO(addMinutes(next.clock.now, 1), target);
-        next = step(next, { type: 'sim.tick', now: to }, actor).state;
+        next = step(next, { type: 'sim.tick', now: nextTickAt(next.clock.now, target) }, actor).state;
       }
       logged = { ...action, to: target };   // log where the jump actually landed
       next = step(next, logged, actor).state;

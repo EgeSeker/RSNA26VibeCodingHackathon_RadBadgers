@@ -8,6 +8,16 @@ export interface RateLimitOptions { capacity: number; refillPerMin: number }
 /** 20 actions per minute per client IP, bursts up to 20. */
 export const PUBLIC_RATE_LIMIT: RateLimitOptions = { capacity: 20, refillPerMin: 20 };
 
+/**
+ * 120 public actions per minute in total, whatever the client key. Without a trusted
+ * proxy the client sets X-Forwarded-For itself, so the per-IP bucket alone can be
+ * bypassed by rotating the header; this bucket caps the whole public surface.
+ */
+export const PUBLIC_GLOBAL_RATE_LIMIT: RateLimitOptions = { capacity: 120, refillPerMin: 120 };
+
+/** Bucket key for the global limit. Client keys are prefixed, so no header value can collide with it. */
+export const GLOBAL_RATE_KEY = 'global';
+
 interface Bucket { tokens: number; atMs: number }
 
 const MAX_KEYS = 5_000;
@@ -35,10 +45,10 @@ export function takeToken(
   return { ok: true, retryAfterSec: 0 };
 }
 
-/** Client key from proxy headers; 'local' when there are none (dev on one machine). */
+/** Client key from proxy headers ('client:<ip>'); 'client:local' when there are none (dev on one machine). */
 export function clientKey(headers: Headers): string {
   const fwd = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return fwd || headers.get('x-real-ip')?.trim() || 'local';
+  return `client:${fwd || headers.get('x-real-ip')?.trim() || 'local'}`;
 }
 
 /** Tests only. */

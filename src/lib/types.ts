@@ -223,7 +223,10 @@ export interface Concern {
 }
 
 export interface Nap {
-  /** `nap-<scannerId>-<nextSlotId>`: one nap per gap, stable across recomputes. */
+  /**
+   * `nap-<scannerId>-<nextSlotId>`: one nap per gap, stable across recomputes. After an
+   * early wake, the rest of the same gap is planned as `<that id>-<HHmm of its readyAt>`.
+   */
   id: string; scannerId: string; lowPowerId: string; kind: NapKind;
   gapStart: ISO; nextSlotId?: string; napStart: ISO; wakeStart: ISO;
   /** When wake-up finishes: readyBy − SAFETY_BUFFER_MIN ("ready 1:45 PM" on the card). */

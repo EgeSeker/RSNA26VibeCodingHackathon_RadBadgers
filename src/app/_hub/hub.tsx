@@ -2,10 +2,11 @@
 /**
  * Demo hub (CLAUDE.md §4 `/`): sim clock and controls, scenario picker, links to
  * every screen, QR codes to the hero patients' pages, and a live summary.
- * Projector first (1280×720, no scrolling). `?present=1` hides the dev controls.
+ * Projector first (1280×720, no scrolling). `?present=1` hides the dev controls and the
+ * State version tile, and scales the whole page through the root font size.
  */
 import {
-  Activity, CalendarDays, ClipboardList, Info, Leaf, MessageSquare, Moon, Smartphone, Tablet,
+  Activity, CalendarDays, ClipboardList, Info, Leaf, MessageSquare, Moon, SkipForward, Smartphone, Tablet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
@@ -16,6 +17,7 @@ import { useAppState } from '@/hooks/use-app-state';
 import { APP_NAME } from '@/lib/config';
 import { fmtDay, fmtTime } from '@/lib/format';
 import type { AppState } from '@/lib/types';
+import { PRESENT_ROOT_FONT_SIZE, liveSummaryItems, nextBeat, type SummaryKey } from './hub-model';
 import { QrSvg } from './patient-qr';
 import { SimControls } from './sim-controls';
 
@@ -37,30 +39,47 @@ function useOrigin(): string {
   return useSyncExternalStore(subscribeNoop, () => window.location.origin, () => '');
 }
 
-function LiveSummary({ state }: { state: AppState }) {
-  const napping = new Set(state.naps.filter((n) => n.status === 'napping' || n.status === 'waking').map((n) => n.scannerId));
-  for (const s of state.scanners) if (s.power.state === 'napping' || s.power.state === 'entering') napping.add(s.id);
-  const open = state.concerns.filter((c) => c.status !== 'resolved');
-  const blockers = open.filter((c) => c.severity === 'blocker').length;
-  const decisions = state.gapDecisions.filter((g) => g.status === 'open').length;
-  const items = [
-    { icon: Moon, label: 'Scanners napping', value: `${napping.size} of ${state.scanners.length}` },
-    { icon: MessageSquare, label: 'Open concerns', value: `${open.length}${blockers ? ` (${blockers} blocker${blockers > 1 ? 's' : ''})` : ''}` },
-    { icon: Activity, label: 'Fill-or-nap decisions open', value: String(decisions) },
-    { icon: Info, label: 'State version', value: String(state.version) },
-  ];
+const SUMMARY_ICONS: Record<SummaryKey, typeof Moon> = {
+  resting: Moon, concerns: MessageSquare, decisions: Activity, version: Info,
+};
+
+function LiveSummary({ state, present }: { state: AppState; present: boolean }) {
+  const items = liveSummaryItems(state, present);
   return (
-    <dl className="grid grid-cols-4 gap-3">
-      {items.map(({ icon: Icon, label, value }) => (
-        <div key={label} className="flex items-center gap-3 rounded-lg border px-4 py-3">
-          <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <div>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+    <dl className={`grid gap-3 ${items.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      {items.map(({ key, label, value }) => {
+        const Icon = SUMMARY_ICONS[key];
+        return (
+          <div key={key} className="flex items-center gap-3 rounded-lg border px-4 py-3">
+            <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+            <div>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </dl>
+  );
+}
+
+function NextBeatLine({ state }: { state: AppState }) {
+  const beat = nextBeat(state);
+  if (!state.scenario) return null;
+  return (
+    <p className="flex items-center gap-2 text-base" aria-live="polite">
+      <SkipForward className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      {beat ? (
+        <>
+          <span className="text-muted-foreground">Next:</span>
+          <span className="font-semibold tabular-nums">{beat.time}</span>
+          <span>{beat.label}</span>
+          {beat.yourClick && <Badge className="h-6 px-2 text-sm">your click</Badge>}
+        </>
+      ) : (
+        <span className="text-muted-foreground">No more scripted events today</span>
+      )}
+    </p>
   );
 }
 
@@ -69,7 +88,9 @@ export function Hub({ present }: { present: boolean }) {
   const origin = useOrigin();
 
   return (
-    <main className={`mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-6 py-5 ${present ? 'text-lg' : ''}`}>
+    <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-6 py-5">
+      {/* Presenter mode scales every rem-based size (text, spacing, icons) through the root font size (#19). */}
+      {present && <style>{`html { font-size: ${PRESENT_ROOT_FONT_SIZE}; }`}</style>}
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{APP_NAME}</h1>
@@ -99,7 +120,8 @@ export function Hub({ present }: { present: boolean }) {
                 </div>
               </div>
             ) : <Skeleton className="h-20 w-56" />}
-            {state && !present && <SimControls key={state.scenario?.name ?? 'none'} state={state} send={dispatch} />}
+            {state && <NextBeatLine state={state} />}
+            {state && !present && <SimControls state={state} send={dispatch} />}
           </CardContent>
         </Card>
 
@@ -153,7 +175,7 @@ export function Hub({ present }: { present: boolean }) {
         </Card>
       </div>
 
-      {state ? <LiveSummary state={state} /> : <Skeleton className="h-16 w-full" />}
+      {state ? <LiveSummary state={state} present={present} /> : <Skeleton className="h-16 w-full" />}
 
       <footer className="text-sm text-muted-foreground">
         Lakeside Imaging is fictional. All names and data are synthetic. ScanReady records decisions; it never controls a scanner.

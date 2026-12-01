@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { AppState, Nap } from '@/lib/types';
 import { addMinutes } from '@/lib/format';
 import { recompute } from './recompute';
-import { advanceTo, apply, at, seedAt } from './test-helpers';
+import { tickTo } from './reducers/sim';
+import { MARCUS_TEXT, MARCUS_TOKEN, advanceTo, apply, at, seedAt } from './test-helpers';
 
 /** Elena's slot freed at 8:20 (as in the scenario), then the clock at `hhmm`. */
 function elenaFreed(hhmm = '08:26'): AppState {
@@ -191,5 +192,117 @@ describe('misc reducers', () => {
     expect(s.brief!.lines).toHaveLength(1);
     // recompute is idempotent at the same sim time.
     expect(recompute(s, s.clock.now)).toEqual(s);
+  });
+});
+
+// ── Review fixes (#3, #4/#7/#22, #8, #17, #20) ──────────────────────────────
+
+const ctOffer = (s: AppState): Nap => s.naps.find((n) => n.scannerId === 'CT-1' && n.status === 'offered')!;
+
+/** CT-1's 12:00 shutdown nap (T5) accepted at 12:00, clock then at `hhmm`. */
+function ct1Accepted(hhmm: string): { state: AppState; napId: string } {
+  let s = seedAt('12:00');
+  const napId = ctOffer(s).id;
+  s = apply(s, { type: 'nap.accept', napId }).state;
+  return { state: advanceTo(s, hhmm), napId };
+}
+
+describe('slot.move carries resolved concerns (#3)', () => {
+  it("moving Marcus's slot keeps his comfort plan's +10 min, so wake is still 10 min earlier", () => {
+    let s = seedAt('11:05');
+    const sub = apply(s, { type: 'concern.submit', token: MARCUS_TOKEN, text: MARCUS_TEXT, language: 'en' }, 'patient');
+    const cid = sub.result!.concernIds![0];
+    s = apply(sub.state, {
+      type: 'concern.resolve', concernId: cid, outcome: 'plan_in_place', note: 'Comfort plan.', extraSetupMin: 10, by: 'Dana K.',
+    }).state;
+    s = advanceTo(s, '11:30');
+    const moved = apply(s, { type: 'slot.move', slotId: 'slot-marcus', toStart: at('13:30') });
+    const newId = moved.result!.slotId!;
+    s = apply(moved.state, { type: 'gap.release', gapDecisionId: moved.result!.gapDecisionId! }).state;
+    expect(s.concerns.find((c) => c.id === cid)!.slotId).toBe(newId);
+    const n = s.naps.find((x) => x.scannerId === 'MR-2' && x.nextSlotId === newId)!;
+    // 1:30 PM − 10 prep − 10 extra setup − 5 safety = ready 1:05 PM
+    expect(n.readyAt).toBe(at('13:05'));
+    expect(n.reasons).toContain('extra_setup_10');
+  });
+});
+
+describe('slot.move and slot.addon refuse impossible bookings (#17)', () => {
+  it('slot.move: 409 on an overlap, a past start, or another modality', () => {
+    expect(() => apply(seedAt('09:00'), { type: 'slot.move', slotId: 'slot-marcus', toStart: at('10:30') }))
+      .toThrow(expect.objectContaining({ status: 409 }));   // slot-elena is 10:30–11:15
+    expect(() => apply(seedAt('12:00'), { type: 'slot.move', slotId: 'slot-marcus', toStart: at('11:00') }))
+      .toThrow(expect.objectContaining({ status: 409 }));
+    expect(() => apply(seedAt('09:00'), { type: 'slot.move', slotId: 'slot-marcus', toScannerId: 'CT-1', toStart: '2026-12-03T09:00:00-06:00' }))
+      .toThrow(expect.objectContaining({ status: 409 }));
+  });
+
+  it('slot.addon: 409 when the targeted scanner has the wrong modality or does not meet the needs', () => {
+    const s = seedAt('12:00');
+    expect(() => apply(s, { type: 'slot.addon', modality: 'CT', examName: 'CT head', durationMin: 15, priority: 'stat', scannerId: 'MR-1' }))
+      .toThrow(expect.objectContaining({ status: 409 }));
+    expect(() => apply(s, { type: 'slot.addon', modality: 'MR', examName: 'MRI brain', durationMin: 30, priority: 'stat', needs: ['3T'], scannerId: 'MR-1' }))
+      .toThrow(expect.objectContaining({ status: 409 }));
+  });
+});
+
+describe('slot.addon uses the real ready time (#4, #7, #22)', () => {
+  it('a STAT targeted at CT-1 while it is entering its accepted nap starts at its ready time, and only that nap wakes', () => {
+    const { state, napId } = ct1Accepted('12:01');
+    expect(state.scanners.find((x) => x.id === 'CT-1')!.power.state).toBe('entering');
+    const r = apply(state, { type: 'slot.addon', modality: 'CT', examName: 'CT head', durationMin: 15, priority: 'stat', scannerId: 'CT-1' });
+    expect(r.result).toEqual({ slotId: 'addon-1', napId });
+    const n = r.state.naps.find((x) => x.id === napId)!;
+    expect(n).toMatchObject({ status: 'waking', wakeStart: at('12:01'), readyAt: at('12:16') });
+    expect(n.reasons).toContain('stat_wake');
+    expect(r.state.slots.find((x) => x.id === 'addon-1')).toMatchObject({ scannerId: 'CT-1', start: at('12:16'), end: at('12:31') });
+  });
+
+  it('an untargeted 60-min STAT while CT-1 is entering goes to CT-2, free at 12:10, and CT-1 keeps its nap', () => {
+    const { state, napId } = ct1Accepted('12:01');
+    const r = apply(state, { type: 'slot.addon', modality: 'CT', examName: 'CT chest', durationMin: 60, priority: 'stat' });
+    expect(r.result).toEqual({ slotId: 'addon-1' });
+    expect(r.state.slots.find((x) => x.id === 'addon-1')).toMatchObject({ scannerId: 'CT-2', start: at('12:10'), end: at('13:10') });
+    expect(r.state.naps.find((x) => x.id === napId)!.reasons).not.toContain('stat_wake');
+  });
+
+  it('a 60-min STAT at 12:44 is not pushed to the evening on napping CT-1: it starts on CT-ED at 1:00 PM, and CT-1 is not woken', () => {
+    const { state, napId } = ct1Accepted('12:44');
+    expect(state.naps.find((x) => x.id === napId)!.status).toBe('napping');
+    const r = apply(state, { type: 'slot.addon', modality: 'CT', examName: 'CT chest', durationMin: 60, priority: 'stat' });
+    expect(r.state.slots.find((x) => x.id === 'addon-1')).toMatchObject({ scannerId: 'CT-ED', start: at('13:00') });
+    expect(r.result!.napId).toBeUndefined();
+    expect(r.state.naps.find((x) => x.id === napId)).toMatchObject({ status: 'napping', wakeStart: at('13:00') });
+  });
+});
+
+describe('nap.accept and nap.wake (#8, #20)', () => {
+  it('accept rounds the nap start up to the whole minute and records acceptedAt', () => {
+    const s = seedAt('12:00');
+    const offer = ctOffer(s);
+    expect(offer.napStart).toBe(at('12:03'));
+    const onTime = apply(s, { type: 'nap.accept', napId: offer.id }).state.naps.find((n) => n.id === offer.id)!;
+    expect(onTime).toMatchObject({ status: 'accepted', napStart: at('12:03'), acceptedAt: at('12:00') });
+    expect(onTime.projectedKwh).toBeCloseTo(1.805, 2);
+    const odd = '2026-12-01T12:00:40-06:00';
+    const late = apply(recompute(tickTo(s, odd), odd), { type: 'nap.accept', napId: offer.id }).state.naps.find((n) => n.id === offer.id)!;
+    // Entering takes 3 min from 12:00:40, so 12:03:40, rounded up (against the nap) to 12:04.
+    expect(late).toMatchObject({ status: 'accepted', napStart: at('12:04'), acceptedAt: odd });
+    expect(late.projectedKwh).toBeCloseTo((2.1 - 0.2) * 56 / 60, 3);
+  });
+
+  it('Wake now on an accepted nap whose interval has not begun cancels the acceptance; the gap is planned again', () => {
+    let s = seedAt('11:00');
+    expect(s.naps.find(isMarcusNap)!.status).toBe('planned');
+    s = apply(s, { type: 'nap.accept', napId: 'nap-MR-2-slot-marcus' }).state;
+    expect(s.naps.find(isMarcusNap)!.status).toBe('accepted');
+    const r = apply(s, { type: 'nap.wake', napId: 'nap-MR-2-slot-marcus' });
+    expect(r.result).toEqual({ napId: 'nap-MR-2-slot-marcus' });
+    const n = r.state.naps.find(isMarcusNap)!;
+    expect(n.status).toBe('planned');
+    expect(n.reasons).not.toContain('woken_early');
+    expect(r.state.scanners.find((x) => x.id === 'MR-2')!.power.state).not.toBe('waking');
+    // Later in the day the lunch gap is still offered.
+    expect(advanceTo(r.state, '12:20').naps.find(isMarcusNap)!.status).toBe('offered');
   });
 });

@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { advance, loopStep, now, stopClockLoop } from './clock';
 import { DispatchError } from './errors';
-import { jumpTarget, tickTo } from './reducers/sim';
+import { assertJumpInRange, jumpTarget, nextTickAt, simJump, tickTo } from './reducers/sim';
 import { loadSeed } from './seed';
 import { setNextEventProvider } from './sim-hooks';
-import { dispatch, getState, resetStoreForTests } from './store';
-import { at, ELENA_TEXT, ELENA_TOKEN } from './test-helpers';
+import { dispatch, getState, resetStoreForTests, subscribe } from './store';
+import { advanceTo, apply, at, ELENA_TEXT, ELENA_TOKEN, seedAt } from './test-helpers';
 
 beforeEach(() => { resetStoreForTests(); setNextEventProvider(undefined); });
 afterEach(() => { stopClockLoop(); setNextEventProvider(undefined); });
@@ -58,7 +58,7 @@ describe('store.dispatch', () => {
     const { result } = dispatch({
       type: 'concern.submit', token: ELENA_TOKEN, text: ELENA_TEXT, chips: [], language: 'es',
     }, 'patient');
-    expect(result!.concernIds).toEqual(['c-0005', 'c-0006']);
+    expect(result!.concernIds).toEqual(['c-0006', 'c-0007']);
     const before = getState();
     expect(() => dispatch({ type: 'concern.start', concernId: 'c-9999' }, 'Omar F.')).toThrow(DispatchError);
     expect(getState()).toBe(before);
@@ -81,7 +81,10 @@ describe('store.dispatch', () => {
     const s = getState();
     expect(s.version).toBe(v + 1);
     expect(s.clock).toEqual(loadSeed().clock);
-    expect(s.scenario).toEqual({ name: 'a-day-at-lakeside', mode: 'interactive' });
+    expect(s.scenario).toEqual({
+      name: 'a-day-at-lakeside', mode: 'interactive',
+      next: { at: at('06:30'), label: expect.stringContaining('Day brief'), staff: false },
+    });
     expect(s.log).toHaveLength(1);
     expect(s.log[0]).toMatchObject({ at: at('06:00'), actor: 'presenter' });
   });
@@ -113,5 +116,72 @@ describe('clock', () => {
     dispatch({ type: 'sim.play' }, 'presenter');
     loopStep(2000);                                    // would be 10 sim minutes
     expect(now()).toBe(at('06:02'));
+  });
+});
+
+// ── Review fixes (#10, #18, #25) ────────────────────────────────────────────
+
+describe('whole-minute ticks (#10)', () => {
+  it('nextTickAt stops at the next whole sim minute, or at the target if sooner', () => {
+    expect(nextTickAt('2026-12-01T06:00:30-06:00', at('06:05'))).toBe(at('06:01'));
+    expect(nextTickAt(at('06:00'), at('06:05'))).toBe(at('06:01'));
+    expect(nextTickAt('2026-12-01T06:00:30-06:00', '2026-12-01T06:00:50-06:00')).toBe('2026-12-01T06:00:50-06:00');
+  });
+
+  it('advance() from an odd second ticks on whole minutes, then the remainder', () => {
+    dispatch({ type: 'sim.tick', now: '2026-12-01T06:00:30-06:00' }, 'clock');
+    const seen: string[] = [];
+    const off = subscribe((s, a) => { if (a.type === 'sim.tick') seen.push(s.clock.now.slice(11, 19)); });
+    advance('2026-12-01T06:02:10-06:00');
+    off();
+    expect(seen).toEqual(['06:01:00', '06:02:00', '06:02:10']);
+  });
+
+  it("a jump from an odd second still opens CT-1's midday gap on the whole minute (T5 numbers)", () => {
+    dispatch({ type: 'sim.tick', now: '2026-12-01T11:50:30-06:00' }, 'clock');
+    dispatch({ type: 'sim.jump', to: at('12:01') }, 'presenter');
+    const n = getState().naps.find((x) => x.scannerId === 'CT-1' && x.status === 'offered')!;
+    expect(n).toMatchObject({ gapStart: at('12:00'), napStart: at('12:03'), wakeStart: at('13:00'), readyAt: at('13:15') });
+    expect(n.projectedKwh).toBeCloseTo(1.805, 2);
+  });
+});
+
+describe('sim.jump bound (#18)', () => {
+  it('refuses a target more than 48 h ahead with a 400, leaving state unchanged', () => {
+    const before = getState();
+    expect(() => dispatch({ type: 'sim.jump', to: '2026-12-03T06:00:01-06:00' }, 'presenter'))
+      .toThrow(expect.objectContaining({ status: 400 }));
+    expect(getState()).toBe(before);
+    expect(() => assertJumpInRange(at('06:00'), '2026-12-03T06:00:00-06:00')).not.toThrow();
+    expect(() => simJump(before, { type: 'sim.jump', to: '2026-12-04T06:00:00-06:00' }, { now: before.clock.now, actor: 'x' }))
+      .toThrow(expect.objectContaining({ status: 400 }));
+  });
+});
+
+describe('open blocker holds the exam (#25)', () => {
+  it("Elena's slot stays scheduled past its start and end while the pacemaker blocker is open, and starts once it is resolved", () => {
+    let s = apply(seedAt('07:40'), { type: 'concern.submit', token: ELENA_TOKEN, text: ELENA_TEXT, language: 'es' }, 'patient').state;
+    const implant = s.concerns.find((c) => c.patientId === 'pt-elena' && c.category === 'implant_device')!;
+    s = advanceTo(s, '10:31');
+    expect(s.slots.find((x) => x.id === 'slot-elena')!.status).toBe('scheduled');
+    expect(advanceTo(s, '11:20').slots.find((x) => x.id === 'slot-elena')!.status).toBe('scheduled');
+    s = apply(advanceTo(s, '10:40'), {
+      type: 'concern.resolve', concernId: implant.id, outcome: 'cleared', note: 'Device record checked.', extraSetupMin: 0, by: 'Ruth P.',
+    }).state;
+    expect(advanceTo(s, '10:41').slots.find((x) => x.id === 'slot-elena')!.status).toBe('in_progress');
+  });
+
+  it('a blocker cleared after the exam window does not mark the never-run exam completed', () => {
+    let s = apply(seedAt('07:40'), { type: 'concern.submit', token: ELENA_TOKEN, text: ELENA_TEXT, language: 'es' }, 'patient').state;
+    const implant = s.concerns.find((c) => c.patientId === 'pt-elena' && c.category === 'implant_device')!;
+    s = apply(advanceTo(s, '11:20'), {
+      type: 'concern.resolve', concernId: implant.id, outcome: 'cleared', note: 'Device record checked.', extraSetupMin: 0, by: 'Ruth P.',
+    }).state;
+    expect(advanceTo(s, '11:21').slots.find((x) => x.id === 'slot-elena')!.status).toBe('scheduled');
+  });
+
+  it('a non-blocker open concern does not hold the exam', () => {
+    const s = tickTo(loadSeed(), at('09:31'));
+    expect(s.slots.find((x) => x.id === 'MR-1-1201-0930')!.status).toBe('in_progress');   // c-0001 mobility, needs_action
   });
 });

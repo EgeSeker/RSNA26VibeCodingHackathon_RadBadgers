@@ -3,7 +3,8 @@
  *
  * 413 body over 8 KB · 400 not JSON or not a valid ActionEnvelope (zod issues
  * included) or a DispatchError 400 · 403 server-only action · 404 / 409 from the
- * reducer · 429 rate limit on public actions (per client IP).
+ * reducer · 429 rate limit on public actions (per client IP, plus one global bucket
+ * for all public actions, because the client controls X-Forwarded-For without a proxy).
  * 200 → { ok: true, version, result }.
  *
  * Responses are JSON only, so patient free text is never echoed into HTML.
@@ -14,9 +15,9 @@ import {
 import { ensureScenarioRunner } from '@/server/scenario';
 import { ensureClockLoop, wallClockMs } from '@/server/clock';
 import { DispatchError } from '@/server/errors';
-import { clientKey, takeToken } from '@/server/ratelimit';
-import { dispatch, getState } from '@/server/store';
-import { aiTriageInput, startAiTriage } from '@/server/triage';
+import { GLOBAL_RATE_KEY, PUBLIC_GLOBAL_RATE_LIMIT, clientKey, takeToken } from '@/server/ratelimit';
+import { dispatch } from '@/server/store';
+import { afterSubmit } from '@/server/triage';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,17 +53,16 @@ export async function POST(request: Request) {
 
   let actor = parsed.data.actor;
   if (PUBLIC.has(action.type)) {
-    const limit = takeToken(clientKey(request.headers), wallClockMs());
+    const wall = wallClockMs();
+    let limit = takeToken(clientKey(request.headers), wall);
+    if (limit.ok) limit = takeToken(GLOBAL_RATE_KEY, wall, PUBLIC_GLOBAL_RATE_LIMIT);
     if (!limit.ok) return fail(429, 'Too many requests. Please wait a moment.', {}, { 'Retry-After': String(limit.retryAfterSec) });
     actor = 'patient';   // public actions are logged as the patient, whatever the body claims
   }
 
   try {
     const { state, result } = dispatch(action, actor);
-    if (action.type === 'concern.submit' && result?.submissionId) {
-      const input = aiTriageInput(getState(), result.submissionId, action);
-      if (input) startAiTriage(result.submissionId, input);
-    }
+    afterSubmit(state, action, result);
     return Response.json({ ok: true, version: state.version, result: result ?? null }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     if (err instanceof DispatchError) return fail(err.status, err.message);

@@ -37,6 +37,7 @@ const COUNTED: ReadonlySet<NapStatus> = new Set<NapStatus>(['accepted', 'napping
 /** Refusals that mean "time ran out": an offer that ends this way counts as missed (expired). */
 const TIME_RAN_OUT: ReadonlySet<NapRefusalCode> = new Set<NapRefusalCode>([
   'too_short', 'below_min_saving', 'deep_nap_limit', 'on_call_no_quick_state', 'low_conf_no_quick_state',
+  'brief_shallower_no_quick_state',
 ]);
 /** Reasons that mark a nap woken before its planned wake (final status `woken_early`). */
 const EARLY_WAKE_REASONS = ['woken_early', 'stat_wake'];
@@ -182,14 +183,20 @@ export function validateNap(state: AppState, scanner: Scanner, gap: Gap, now: IS
   return undefined;
 }
 
+/** Slots booked by `slot.addon` have ids `addon-<n>` (src/server/ids.ts nextSeqId). */
+const isAddonSlot = (slot: Slot) => slot.id.startsWith('addon-');
+
 /**
- * A STAT of this modality due within 60 min sits on a scanner that is in a nap, and no
- * other ready, non-alwaysReady scanner meets its needs: keep this one ready.
+ * A STAT, or any add-on booked by `slot.addon` whatever its priority (§7.3, glossary), of
+ * this modality due within 60 min sits on a scanner that is in a nap, and no other ready,
+ * non-alwaysReady scanner meets its needs: keep this one ready. Seeded `urgent` exams are
+ * not add-ons and do not count.
  */
 function addonWaiting(state: AppState, scanner: Scanner, gap: Gap, nowMs: number): boolean {
   const byId = new Map(state.scanners.map((s) => [s.id, s]));
   return state.slots.some((stat) => {
-    if (stat.priority !== 'stat' || (stat.status !== 'scheduled' && stat.status !== 'arrived')) return false;
+    if (stat.priority !== 'stat' && !isAddonSlot(stat)) return false;
+    if (stat.status !== 'scheduled' && stat.status !== 'arrived') return false;
     const host = byId.get(stat.scannerId);
     if (!host || host.modality !== scanner.modality) return false;
     if (toMs(stat.start) > nowMs + 60 * MIN || toMs(stat.end) <= nowMs) return false;
@@ -246,7 +253,36 @@ function fleetConflict(state: AppState, scanner: Scanner, fromMs: number, toMsEx
 
 // ── Planning ────────────────────────────────────────────────────────────────
 
-interface Candidate { nap: Nap; scanner: Scanner; gap: Gap; napStartMs: number; naturalStartMs: number }
+interface Candidate { nap: Nap; scanner: Scanner; gap: Gap; napStartMs: number; naturalStartMs: number; incumbent: boolean }
+
+/** Decided naps that leave the rest of their gap free: only an early wake does. */
+const LEAVES_GAP_FREE: ReadonlySet<NapStatus> = new Set<NapStatus>(['woken_early']);
+
+/**
+ * The nap id for a gap, or undefined when a decided nap already covers it.
+ * The base id is `nap-<scanner>-<nextSlot>`. A decided nap with that id covers the gap
+ * (declined, expired, vetoed, completed, active), unless it was woken early and its
+ * interval does not overlap the gap: then the rest of the gap is planned under
+ * `<base>-<HHmm of that nap's readyAt>`, which is stable from tick to tick.
+ */
+function napIdForGap(base: string, gap: Gap, decidedById: Map<string, Nap[]>): string | undefined {
+  const gs = toMs(gap.start);
+  const ge = toMs(gap.end);
+  let id = base;
+  for (let i = 0; i < 10; i++) {
+    const taken = decidedById.get(id);
+    if (!taken) return id;
+    const covers = taken.some((n) => {
+      if (!LEAVES_GAP_FREE.has(n.status)) return true;
+      const [f, t] = napIntervalMs(n);
+      return overlapsMs(f, t, gs, ge);
+    });
+    if (covers) return undefined;
+    const lastReady = taken.reduce((m, n) => Math.max(m, toMs(n.readyAt)), -Infinity);
+    id = `${base}-${localHHmm(iso(lastReady)).replace(':', '')}`;
+  }
+  return undefined;
+}
 
 /**
  * The engine's plan for every scanner at `now`: planned naps for future gaps, offered naps
@@ -261,9 +297,12 @@ export function planNaps(state: AppState, now: ISO, a: Assumptions): NapPlan {
   const nowIso = iso(nowMs);
   const refusals: NapRefusal[] = [];
   const candidates: Candidate[] = [];
-  const decided = new Set(state.naps.filter((n) => DECIDED.has(n.status)).map((n) => n.id));
+  const decidedById = new Map<string, Nap[]>();
+  for (const n of state.naps) {
+    if (DECIDED.has(n.status)) decidedById.set(n.id, [...(decidedById.get(n.id) ?? []), n]);
+  }
+  const incumbents = new Set(state.naps.filter((n) => n.status === 'offered').map((n) => n.id));
   const shallower = new Set(state.naps.filter((n) => n.reasons.includes('brief_shallower')).map((n) => n.id));
-  const slotsById = new Map(state.slots.map((s) => [s.id, s]));
 
   for (const scanner of state.scanners) {
     const gaps = findGaps(state, scanner.id, now);
@@ -278,8 +317,8 @@ export function planNaps(state: AppState, now: ISO, a: Assumptions): NapPlan {
     }
 
     for (const gap of gaps) {
-      const id = napIdFor(scanner.id, gap.nextSlotId);
-      if (decided.has(id)) continue;
+      const id = napIdForGap(napIdFor(scanner.id, gap.nextSlotId), gap, decidedById);
+      if (!id) continue;
       const gs = toMs(gap.start);
       const ge = toMs(gap.end);
       if (activeHere.some((n) => { const [f, t] = napIntervalMs(n); return overlapsMs(f, t, gs, ge); })) continue;
@@ -294,7 +333,8 @@ export function planNaps(state: AppState, now: ISO, a: Assumptions): NapPlan {
       const extra = cappedExtra(extraSetupFor(state, gap.nextSlotId), a);
       const options = napOptions(scanner, gap.start, gap.end, extra, a);
       const conf = confidenceFor(state, scanner, gap, now);
-      const date = localDate(gap.start);
+      // The deep-nap budget day: an overnight gap belongs to the evening it opened (§7.3).
+      const date = localDate(gap.kind === 'overnight' ? gap.naturalStart : gap.start);
       const deepUsed = deepByDate.get(date) ?? 0;
 
       // Restrictions to quick-wake states, in order of how they are explained.
@@ -302,15 +342,14 @@ export function planNaps(state: AppState, now: ISO, a: Assumptions): NapPlan {
       if (scanner.onCall) restrictions.push({ reason: 'on_call_quick_wake_only', refusal: 'on_call_no_quick_state' });
       if (conf.confidence === 'low') restrictions.push({ reason: 'low_conf_quick_wake_only', refusal: 'low_conf_no_quick_state' });
       if (deepUsed >= scanner.maxDeepNapsPerDay) restrictions.push({ reason: 'deep_nap_limit_reached', refusal: 'deep_nap_limit' });
-      if (shallower.has(id)) restrictions.push({ reason: 'brief_shallower' });
+      if (shallower.has(id)) restrictions.push({ reason: 'brief_shallower', refusal: 'brief_shallower_no_quick_state' });
       const quickOnly = restrictions.length > 0;
 
       const pick = pickOption(options, a, { quickOnly });
       if (!pick.option) {
         const unrestricted = quickOnly ? pickOption(options, a) : pick;
         if (unrestricted.option) {
-          // A deep state would fit, but a restriction rules it out. The brief's "shallower"
-          // has no refusal code of its own: the brief's own line explains it.
+          // A deep state would fit, but a restriction rules it out (first one wins).
           const code = restrictions.find((r) => r.refusal)?.refusal;
           if (code) refuse(code);
         } else {
@@ -343,13 +382,16 @@ export function planNaps(state: AppState, now: ISO, a: Assumptions): NapPlan {
         ...(offered ? { offeredAt: nowIso } : {}),
       };
       if (isDeep(option)) deepByDate.set(date, deepUsed + 1);
-      const prevEnd = gap.prevSlotId ? slotsById.get(gap.prevSlotId)?.end : undefined;
-      candidates.push({ nap, scanner, gap, napStartMs: toMs(option.napStart), naturalStartMs: prevEnd ? toMs(prevEnd) : gs });
+      candidates.push({
+        nap, scanner, gap, napStartMs: toMs(option.napStart), naturalStartMs: toMs(gap.naturalStart), incumbent: incumbents.has(id),
+      });
     }
   }
 
-  // Fleet rule, chronologically: earlier naps win.
-  candidates.sort((x, y) => x.napStartMs - y.napStartMs || x.naturalStartMs - y.naturalStartMs || x.scanner.id.localeCompare(y.scanner.id));
+  // Fleet rule, chronologically: earlier naps win. Ties: a card already on screen, then the
+  // gap that really opened first (not a completed QA/service slot's end), then scanner id.
+  candidates.sort((x, y) => x.napStartMs - y.napStartMs || Number(y.incumbent) - Number(x.incumbent)
+    || x.naturalStartMs - y.naturalStartMs || x.scanner.id.localeCompare(y.scanner.id));
   const admitted: Nap[] = [];
   for (const c of candidates) {
     if (fleetConflict(state, c.scanner, toMs(c.gap.start), toMs(c.nap.readyAt), admitted)) {
@@ -377,53 +419,92 @@ function wakeNow(nap: Nap, lp: LowPowerState, nowMs: number): Nap {
   };
 }
 
+const stayKwh = (scanner: Scanner, lp: LowPowerState, napStartMs: number, wakeStartMs: number) =>
+  round3(Math.max(0, (scanner.readyKw - lp.kw) * Math.max(0, (wakeStartMs - napStartMs) / MIN) / 60 - (lp.wakeKwh ?? 0)));
+
 /**
- * Re-validate an accepted or napping nap whose wake has not started (§7.2 step 8):
+ * Re-validate an accepted or napping nap whose wake has not started (§7.2 step 8).
+ *
+ * Once the nap's interval has begun (entering, napping):
  * - a busy slot runs into the nap from before its gap (previous exam extended), or a patient
  *   for a later slot has arrived → wake now;
  * - ready-by of the next busy slot moved earlier (extra setup grew, or the slot moved) → wake
  *   moves earlier, with `readyby_moved_earlier`; if an accepted nap would then be shorter than
  *   MIN_NAP_MIN, or a napping one should already have started waking → wake now.
+ *
+ * An accepted nap whose interval has not begun is never woken: the scanner may still be
+ * scanning. A slot running into its gap moves the gap start (and nap start) later; if the
+ * same state no longer fits (MIN_NAP_MIN, MIN_SAVED_KWH), or a patient for a later slot has
+ * arrived, the acceptance is dropped (undefined) and planNaps re-plans the gap under the
+ * same id, or explains why not.
+ *
  * A later ready-by never pushes wake later: the accepted plan stays (it is safe).
  */
-function revalidate(state: AppState, nap: Nap, scanner: Scanner, lp: LowPowerState, nowMs: number, a: Assumptions): Nap {
-  const gapStartMs = toMs(nap.gapStart);
-  const wakeMs = toMs(nap.wakeStart);
-  const napStartMs = toMs(nap.napStart);
+function revalidate(state: AppState, nap: Nap, scanner: Scanner, lp: LowPowerState, nowMs: number, a: Assumptions): Nap | undefined {
   const busy = busySlotsFor(state.slots, scanner.id);
+  const notBegun = nap.status === 'accepted' && nowMs < toMs(napIntervalAt(nap).from);
+  const arrivedFor = (fromMs: number) => state.slots.some(
+    (s) => s.scannerId === scanner.id && s.status === 'arrived' && toMs(s.start) >= fromMs,
+  );
+  let n = nap;
 
-  const intruding = busy.some((s) => toMs(s.start) <= gapStartMs && toMs(s.end) > gapStartMs);
-  const arrived = state.slots.some((s) => s.scannerId === scanner.id && s.status === 'arrived' && toMs(s.start) >= gapStartMs);
-  if (intruding || arrived) return wakeNow(nap, lp, nowMs);
+  if (notBegun) {
+    if (arrivedFor(toMs(n.gapStart))) return undefined;
+    let gs = toMs(n.gapStart);
+    for (let moved = true; moved;) {
+      const cover = busy.find((s) => toMs(s.start) <= gs && toMs(s.end) > gs);
+      moved = cover !== undefined;
+      if (cover) gs = toMs(cover.end);
+    }
+    if (gs !== toMs(n.gapStart)) {
+      const napStartMs = Math.max(toMs(n.napStart), ceilMin(gs) + lp.enterMin * MIN);
+      n = { ...n, gapStart: iso(gs), napStart: iso(napStartMs), projectedKwh: stayKwh(scanner, lp, napStartMs, toMs(n.wakeStart)) };
+    }
+  } else {
+    const gapStartMs = toMs(n.gapStart);
+    const intruding = busy.some((s) => toMs(s.start) <= gapStartMs && toMs(s.end) > gapStartMs);
+    if (intruding || arrivedFor(gapStartMs)) return wakeNow(n, lp, nowMs);
+  }
+
+  const gapStartMs = toMs(n.gapStart);
+  const napStartMs = toMs(n.napStart);
+  const wakeMs = toMs(n.wakeStart);
+  const shifted = n !== nap;
+  const fits = (wakeStartMs: number, kwh: number) => (wakeStartMs - napStartMs) / MIN >= a.MIN_NAP_MIN && kwh >= a.MIN_SAVED_KWH;
 
   const next: Slot | undefined = busy.find((s) => toMs(s.start) > gapStartMs);
-  if (!next) return nap;
+  if (!next) return !shifted || fits(wakeMs, n.projectedKwh) ? n : undefined;
   const extra = cappedExtra(extraSetupFor(state, next.id), a);
   const readyAtMs = toMs(readyByFor(next.start, extra, a)) - a.SAFETY_BUFFER_MIN * MIN;
   const newWakeMs = floorMin(readyAtMs - lp.wakeMin * MIN);
-  if (newWakeMs >= wakeMs) return nap;
+  if (newWakeMs >= wakeMs) return !shifted || fits(wakeMs, n.projectedKwh) ? n : undefined;
 
-  if (nap.status === 'accepted' && (newWakeMs - napStartMs) / MIN < a.MIN_NAP_MIN) return wakeNow(nap, lp, nowMs);
-  if (nap.status === 'napping' && newWakeMs < nowMs) return wakeNow(nap, lp, nowMs);
+  if (n.status === 'accepted' && (newWakeMs - napStartMs) / MIN < a.MIN_NAP_MIN) return notBegun ? undefined : wakeNow(n, lp, nowMs);
+  if (n.status === 'napping' && newWakeMs < nowMs) return wakeNow(n, lp, nowMs);
 
-  const napMin = Math.max(0, (newWakeMs - napStartMs) / MIN);
-  const reasons = withExtraSetupReason(nap.reasons, extra);
+  const projectedKwh = stayKwh(scanner, lp, napStartMs, newWakeMs);
+  if (shifted && !fits(newWakeMs, projectedKwh)) return undefined;
+  const reasons = withExtraSetupReason(n.reasons, extra);
   return {
-    ...nap, nextSlotId: next.id,
+    ...n, nextSlotId: next.id,
     wakeStart: iso(newWakeMs), readyAt: iso(newWakeMs + lp.wakeMin * MIN),
-    projectedKwh: round3(Math.max(0, (scanner.readyKw - lp.kw) * napMin / 60 - (lp.wakeKwh ?? 0))),
+    projectedKwh,
     reasons: reasons.includes('readyby_moved_earlier') ? reasons : [...reasons, 'readyby_moved_earlier'],
   };
 }
 
-/** Advance one decided nap to `now`: re-validate, then run due transitions (catching up after clock jumps). */
-function stepNap(state: AppState, nap: Nap, scanner: Scanner | undefined, nowMs: number, a: Assumptions): Nap {
+/**
+ * Advance one decided nap to `now`: re-validate, then run due transitions (catching up after
+ * clock jumps). Undefined when an accepted nap for a later gap no longer fits (re-planned).
+ */
+function stepNap(state: AppState, nap: Nap, scanner: Scanner | undefined, nowMs: number, a: Assumptions): Nap | undefined {
   if (!ACTIVE.has(nap.status) || !scanner) return nap;
   const lp = scanner.lowPower.find((l) => l.id === nap.lowPowerId);
   if (!lp) return nap;
-  let n = nap;
+  let n: Nap | undefined = nap;
   if ((n.status === 'accepted' || n.status === 'napping') && nowMs < toMs(n.wakeStart)) {
     n = revalidate(state, n, scanner, lp, nowMs, a);
+    if (!n) return undefined;
   }
   if (n.status === 'accepted' && nowMs >= toMs(n.napStart)) n = { ...n, status: 'napping' };
   if (n.status === 'napping' && nowMs >= toMs(n.wakeStart)) n = { ...n, status: 'waking' };
@@ -441,11 +522,13 @@ function stepNap(state: AppState, nap: Nap, scanner: Scanner | undefined, nowMs:
  */
 function mergeOffer(fresh: Nap, prev: Nap | undefined, nowMs: number, a: Assumptions): Nap {
   if (fresh.status !== 'offered') return fresh;
-  if (prev?.status !== 'offered' || !prev.offeredAt) return { ...fresh, offeredAt: iso(nowMs) };
+  // First appearance: remember the opportunity as first offered (§7.2 step 9, missed kWh).
+  if (prev?.status !== 'offered' || !prev.offeredAt) return { ...fresh, offeredAt: iso(nowMs), firstProjectedKwh: fresh.projectedKwh };
+  const firstProjectedKwh = prev.firstProjectedKwh ?? prev.projectedKwh;
   const age = (nowMs - toMs(prev.offeredAt)) / MIN;
-  if (age >= a.OFFER_EXPIRES_MIN) return { ...fresh, offeredAt: iso(nowMs) };
+  if (age >= a.OFFER_EXPIRES_MIN) return { ...fresh, offeredAt: iso(nowMs), firstProjectedKwh };
   if (prev.lowPowerId === fresh.lowPowerId && toMs(prev.wakeStart) <= toMs(fresh.wakeStart)) return prev;
-  return { ...fresh, offeredAt: prev.offeredAt };
+  return { ...fresh, offeredAt: prev.offeredAt, firstProjectedKwh };
 }
 
 /** Scanner power state at `now`, derived from naps and slots (§7.2 step 8; simulated, rule 2). */
@@ -459,7 +542,8 @@ function derivePower(state: AppState, scanner: Scanner, naps: Nap[], nowMs: numb
   if (active) {
     const lp = scanner.lowPower.find((l) => l.id === active.lowPowerId);
     if (active.status === 'accepted') {
-      const enterFrom = toMs(active.napStart) - (lp?.enterMin ?? 0) * MIN;
+      // Entering since the tap (acceptedAt), or since the gap start for a nap accepted ahead of it.
+      const enterFrom = active.acceptedAt ? toMs(active.acceptedAt) : toMs(active.napStart) - (lp?.enterMin ?? 0) * MIN;
       next = { state: 'entering', lowPowerId: active.lowPowerId, sinceMs: Math.max(toMs(active.gapStart), enterFrom) };
     } else if (active.status === 'napping') {
       next = { state: 'napping', lowPowerId: active.lowPowerId, sinceMs: toMs(active.napStart) };
@@ -502,7 +586,8 @@ export function advanceNaps(state: AppState, now: ISO, a: Assumptions): { naps: 
 
   const decided = state.naps
     .filter((n) => n.status !== 'planned' && n.status !== 'offered')
-    .map((n) => stepNap(state, n, scannersById.get(n.scannerId), nowMs, a));
+    .map((n) => stepNap(state, n, scannersById.get(n.scannerId), nowMs, a))
+    .filter((n): n is Nap => n !== undefined);
   const previous = state.naps.filter((n) => n.status === 'planned' || n.status === 'offered');
 
   const scanners = state.scanners.map((s) => ({ ...s, power: derivePower(state, s, decided, nowMs) }));
@@ -520,6 +605,8 @@ export function advanceNaps(state: AppState, now: ISO, a: Assumptions): { naps: 
     const ranOut = nowMs >= toMs(prev.wakeStart) || plan.refusals.some(
       (r) => r.scannerId === prev.scannerId && r.nextSlotId === prev.nextSlotId && TIME_RAN_OUT.has(r.code),
     );
+    // projectedKwh stays consistent with the record's own bounds (last refresh). The missed
+    // opportunity is what was first offered: metrics read firstProjectedKwh ?? projectedKwh.
     if (ranOut) expired.push({ ...prev, status: 'expired' });
   }
 

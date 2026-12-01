@@ -15,8 +15,18 @@ export interface Gap {
   start: ISO;
   /** Start of the next busy slot. */
   end: ISO;
-  /** 'overnight' when the next busy slot starts on a later local date than the gap. */
+  /**
+   * 'overnight' when the next busy slot starts on a later local date than the gap's
+   * natural start (so an unanswered tuck-in stays 'overnight' after local midnight).
+   */
   kind: NapKind;
+  /**
+   * When the gap really opened: the end of the latest slot on this scanner that ended at or
+   * before `start` (any status but moved, cancelled or no-show, so completed exams count),
+   * else `start`. Unlike `start` it does not move with `now`. Used for the overnight kind,
+   * the deep-nap budget date and the fleet-rule tie-break.
+   */
+  naturalStart: ISO;
   prevSlotId?: string;
   nextSlotId: string;
   /** openedAt of a released or open GapDecision overlapping this gap (for `conf_new_gap`). */
@@ -24,6 +34,7 @@ export interface Gap {
 }
 
 const BUSY = new Set<string>(BUSY_SLOT_STATUSES);
+const FREED = new Set<string>(['moved', 'cancelled', 'no_show']);
 
 /**
  * §7.2 step 1: a slot is busy while scheduled, arrived or in progress. QA and service
@@ -85,6 +96,9 @@ export function findGaps(state: AppState, scannerId: string, now: ISO): Gap[] {
   const nowMs = toMs(now);
   const today = localDate(now);
   const blocks = mergeBusy(busySlotsFor(state.slots, scannerId));
+  const ends = state.slots
+    .filter((s) => s.scannerId === scannerId && !FREED.has(s.status))
+    .map((s) => toMs(s.end));
   const overrunning = state.slots.some(
     (s) => s.scannerId === scannerId && s.status === 'in_progress' && toMs(s.end) <= nowMs,
   );
@@ -105,9 +119,12 @@ export function findGaps(state: AppState, scannerId: string, now: ISO): Gap[] {
     if (b.start > cursor && !skipOverrun) {
       const start = toZonedISO(cursor);
       const end = toZonedISO(b.start);
+      const naturalMs = ends.reduce((m, e) => (e <= cursor && e > m ? e : m), -Infinity);
+      const naturalStart = Number.isFinite(naturalMs) ? toZonedISO(naturalMs) : start;
       const gap: Gap = {
         scannerId, start, end,
-        kind: nextDate > localDate(start) ? 'overnight' : 'gap',
+        kind: nextDate > localDate(naturalStart) ? 'overnight' : 'gap',
+        naturalStart,
         nextSlotId: b.firstId,
       };
       if (prevSlotId) gap.prevSlotId = prevSlotId;

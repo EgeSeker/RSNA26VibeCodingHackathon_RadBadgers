@@ -282,6 +282,21 @@ const concerns: Concern[] = [
     },
     resolution: { outcome: 'info_given', note: 'Directions sent.', extraSetupMin: 0, by: 'Kim L.', at: t('09:15', PREV_DAY) },
   }),
+  // Open and overrun-prone, on the slot right before MR-1's 12:00–1:00 PM gap, so the planned
+  // MR-1 lunch nap on /day shows L3 (medium confidence, conf_overrun_risk). No scripted beat uses MR-1 at noon.
+  concernFor(5, 'MR-1-1201-1115', {
+    createdAt: t('17:30', PREV_DAY),
+    rawText: 'My knee hurts when it is straight for a long time. I may need to move during the scan.',
+    category: 'pain_positioning', severity: 'needs_action', ownerRole: 'technologist', assignee: 'Omar F.', status: 'assigned',
+    assignedAt: t('17:52', PREV_DAY),
+    ai: {
+      summary: 'Knee pain when held straight for long; may need positioning support.',
+      suggestedActions: ['Plan cushions or a knee support', 'Allow extra positioning time'],
+      redFlags: [],
+      replyDraft: 'Thank you for telling us. A technologist will plan ways to keep you comfortable during the scan.',
+      source: 'fallback',
+    },
+  }),
 ];
 
 // ── Naps and power states ───────────────────────────────────────────────────

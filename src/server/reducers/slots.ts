@@ -7,6 +7,7 @@ import { addMinutes, maxISO, minutesBetween, toMs } from '@/lib/format';
 import type { AppState, GapDecision, ISO, Nap, Scanner, Slot } from '@/lib/types';
 import { DispatchError, conflict, notFound } from '../errors';
 import { backfillCandidates } from '@/engine/backfill';
+import { napIntervalAt } from '@/engine/powernap';
 import { busyOverlaps, ceilToGrid, freedGapFor, isBusy, scannerMeetsNeeds } from '../gap-helpers';
 import { nextSeqId, slotIdFor, uniqueId } from '../ids';
 import { updateById, type Reducer } from './types';
@@ -57,7 +58,10 @@ export const slotCancel: Reducer<'slot.cancel'> = (state, a, ctx) => {
 /**
  * Move a slot. The original becomes `moved` (opening its fill-or-nap decision). A slot
  * already `moved` by a concern outcome (`rescheduled`, L4) can still be booked at its new
- * place: then only the new slot is created.
+ * place: then only the new slot is created. The new place must be on a scanner of the
+ * same modality, start no earlier than now, and not overlap a busy slot (409).
+ * Resolved concerns follow the exam to the new slot, so their extra setup still moves
+ * wake earlier (L2) and the tech heads-up still lists them (L6).
  */
 export const slotMove: Reducer<'slot.move'> = (state, a, ctx) => {
   const original = getSlot(state, a.slotId);
@@ -71,15 +75,24 @@ export const slotMove: Reducer<'slot.move'> = (state, a, ctx) => {
   if (!a.toScannerId && !a.toStart) return { state: next, result: { gapDecisionId: freed.gapDecisionId } };
 
   const scannerId = a.toScannerId ?? original.scannerId;
-  if (!next.scanners.some((s) => s.id === scannerId)) throw notFound('scanner', scannerId);
+  const scanner = next.scanners.find((s) => s.id === scannerId);
+  if (!scanner) throw notFound('scanner', scannerId);
+  const from = next.scanners.find((s) => s.id === original.scannerId);
+  if (from && from.modality !== scanner.modality) throw conflict(`${scanner.name} is not a ${from.modality} scanner`);
   const start = a.toStart ?? original.start;
+  const end = addMinutes(start, minutesBetween(original.start, original.end));
+  if (toMs(start) < toMs(ctx.now)) throw conflict(`Slot ${a.slotId} cannot be moved to a start in the past`);
+  const clash = busyOverlaps(next, scannerId, start, end)[0];
+  if (clash) throw conflict(`${scanner.name} is already booked then (slot ${clash.id})`);
+
   const id = uniqueId(slotIdFor(scannerId, start), new Set(next.slots.map((s) => s.id)));
-  const moved: Slot = {
-    ...original, id, scannerId, start, end: addMinutes(start, minutesBetween(original.start, original.end)),
-    status: 'scheduled',
-  };
+  const moved: Slot = { ...original, id, scannerId, start, end, status: 'scheduled' };
   delete moved.backfilledFrom;
-  next = { ...next, slots: [...next.slots, moved] };
+  next = {
+    ...next,
+    slots: [...next.slots, moved],
+    concerns: next.concerns.map((c) => (c.slotId === original.id && c.status === 'resolved' ? { ...c, slotId: id } : c)),
+  };
   return { state: next, result: { slotId: id, gapDecisionId: freed.gapDecisionId } };
 };
 
@@ -151,17 +164,18 @@ export const gapRelease: Reducer<'gap.release'> = (state, a, ctx) => {
 
 // ── Add-on routing (§7.3 STAT rule) ─────────────────────────────────────────
 
-const RESTING_POWER = ['entering', 'napping', 'waking'];
-
-function activeNap(state: AppState, scannerId: string): Nap | undefined {
-  return state.naps.find((n) => n.scannerId === scannerId && (n.status === 'napping' || n.status === 'waking'));
+/**
+ * The nap that holds the scanner out of ready at `nowMs`: napping or waking, or
+ * accepted with its interval already begun (the scanner is entering the state; the
+ * same test the engine's derivePower uses).
+ */
+function activeNap(state: AppState, scannerId: string, nowMs: number): Nap | undefined {
+  return state.naps.find((n) => n.scannerId === scannerId && (
+    n.status === 'napping' || n.status === 'waking'
+    || (n.status === 'accepted' && toMs(napIntervalAt(n).from) <= nowMs)));
 }
 
-function isResting(state: AppState, sc: Scanner): boolean {
-  return RESTING_POWER.includes(sc.power.state) || !!activeNap(state, sc.id);
-}
-
-/** First time ≥ from when [t, t + durationMin) is free of busy slots on the scanner. */
+/** First time >= from when [t, t + durationMin) is free of busy slots on the scanner. */
 function firstFreeAt(state: AppState, scannerId: string, from: ISO, durationMin: number): ISO {
   let t = from;
   for (let i = 0; i < 200; i++) {
@@ -172,67 +186,66 @@ function firstFreeAt(state: AppState, scannerId: string, from: ISO, durationMin:
   return t;
 }
 
+interface AddonOption { s: Scanner; start: ISO; nap?: Nap; wake: boolean; readyAt: ISO }
+
+/** When `s` could start this add-on: its real ready time (after any wake-up), then its first free time. */
+function addonOption(state: AppState, s: Scanner, now: ISO, durationMin: number): AddonOption {
+  const nap = activeNap(state, s.id, toMs(now));
+  let readyAt = now;
+  if (nap) {
+    const lp = s.lowPower.find((l) => l.id === nap.lowPowerId);
+    readyAt = nap.status === 'waking' ? maxISO(nap.readyAt, now) : addMinutes(now, lp?.wakeMin ?? 0);
+  }
+  const start = firstFreeAt(state, s.id, ceilToGrid(readyAt, 1), durationMin);
+  // A wake-up is needed only if the exam would start before the nap ends on its own.
+  const wake = !!nap && nap.status !== 'waking' && toMs(start) < toMs(nap.readyAt);
+  return { s, start, nap, wake, readyAt };
+}
+
 /**
- * Route an add-on: (1) a ready scanner of that modality that meets its needs and
- * is free for the whole exam, preferring non-alwaysReady scanners so the ED CT
- * stays free; (2) else wake the napping scanner with the shortest remaining wake
- * and start at its ready time; (3) else the matching scanner that frees up first.
+ * Route an add-on (§7.3 STAT rule, rule 3). For every scanner of that modality that
+ * meets its needs, compute the real ready time (now if ready; readyAt if already
+ * waking; now + wakeMin if napping or entering an accepted nap) and the first free
+ * start at or after it. Pick the earliest start; on a tie prefer a scanner that needs
+ * no wake-up, then a non-alwaysReady one (the ED CT stays free). Only the chosen
+ * scanner's nap is woken (reason `stat_wake`), and the result names it (`napId`) so
+ * the UI can show the wake ETA. A targeted scanner must match modality and needs (409).
  */
 export const slotAddon: Reducer<'slot.addon'> = (state, a, ctx) => {
   if (a.patientId && !state.patients.some((p) => p.id === a.patientId)) throw notFound('patient', a.patientId);
-  const startNow = ceilToGrid(ctx.now, 1);
   let matching = state.scanners.filter((s) => s.modality === a.modality && scannerMeetsNeeds(s, a.needs));
   if (a.scannerId) {
     const target = state.scanners.find((s) => s.id === a.scannerId);
     if (!target) throw notFound('scanner', a.scannerId);
+    if (target.modality !== a.modality) throw conflict(`${target.name} is not a ${a.modality} scanner`);
+    if (!scannerMeetsNeeds(target, a.needs)) throw conflict(`${target.name} does not meet this add-on's needs`);
     matching = [target];
   }
   if (!matching.length) throw new DispatchError(409, `No ${a.modality} scanner meets the needs of this add-on`);
 
-  let scannerId: string | undefined;
-  let start: ISO | undefined;
-  let naps = state.naps;
+  const best = matching
+    .map((s) => addonOption(state, s, ctx.now, a.durationMin))
+    .sort((x, y) => toMs(x.start) - toMs(y.start) || Number(x.wake) - Number(y.wake)
+      || Number(x.s.alwaysReady) - Number(y.s.alwaysReady))[0];
 
-  const free = matching
-    .filter((s) => !isResting(state, s) && !busyOverlaps(state, s.id, startNow, addMinutes(startNow, a.durationMin)).length)
-    .sort((x, y) => Number(x.alwaysReady) - Number(y.alwaysReady));
-  if (free.length) {
-    scannerId = free[0].id;
-    start = startNow;
-  } else {
-    const napping = matching
-      .map((s) => ({ s, nap: activeNap(state, s.id) }))
-      .filter((x): x is { s: Scanner; nap: Nap } => !!x.nap)
-      .map(({ s, nap }) => {
-        const lp = s.lowPower.find((l) => l.id === nap.lowPowerId);
-        const remaining = nap.status === 'waking' ? Math.max(0, minutesBetween(ctx.now, nap.readyAt)) : (lp?.wakeMin ?? 0);
-        return { s, nap, remaining };
-      })
-      .sort((x, y) => x.remaining - y.remaining);
-    if (napping.length) {
-      const { s, nap, remaining } = napping[0];
-      const readyAt = nap.status === 'waking' ? nap.readyAt : addMinutes(ctx.now, remaining);
-      if (nap.status === 'napping') {
-        naps = updateById(naps, nap.id, (n) => ({
-          ...n, status: 'waking', wakeStart: ctx.now, readyAt, reasons: [...n.reasons, 'stat_wake'],
-        }));
-      }
-      scannerId = s.id;
-      start = firstFreeAt(state, s.id, ceilToGrid(maxISO(readyAt, ctx.now), 1), a.durationMin);
-    } else {
-      const options = matching
-        .map((s) => ({ s, t: firstFreeAt(state, s.id, startNow, a.durationMin) }))
-        .sort((x, y) => toMs(x.t) - toMs(y.t) || Number(x.s.alwaysReady) - Number(y.s.alwaysReady));
-      scannerId = options[0].s.id;
-      start = options[0].t;
-    }
+  let naps = state.naps;
+  let napId: string | undefined;
+  if (best.wake && best.nap) {
+    napId = best.nap.id;
+    naps = updateById(naps, best.nap.id, (n) => ({
+      ...n, status: 'waking', wakeStart: ctx.now, readyAt: best.readyAt,
+      reasons: n.reasons.includes('stat_wake') ? n.reasons : [...n.reasons, 'stat_wake'],
+    }));
   }
 
   const id = nextSeqId(state.slots.map((s) => s.id), 'addon', 1);
   const slot: Slot = {
-    id, scannerId, kind: 'exam', ...(a.patientId ? { patientId: a.patientId } : {}),
+    id, scannerId: best.s.id, kind: 'exam', ...(a.patientId ? { patientId: a.patientId } : {}),
     exam: { name: a.examName, contrast: false, ...(a.needs?.length ? { needs: a.needs } : {}) },
-    start, end: addMinutes(start, a.durationMin), priority: a.priority, status: 'scheduled',
+    start: best.start, end: addMinutes(best.start, a.durationMin), priority: a.priority, status: 'scheduled',
   };
-  return { state: { ...state, slots: [...state.slots, slot], naps }, result: { slotId: id } };
+  return {
+    state: { ...state, slots: [...state.slots, slot], naps },
+    result: { slotId: id, ...(napId ? { napId } : {}) },
+  };
 };

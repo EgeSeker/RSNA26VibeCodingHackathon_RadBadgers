@@ -120,8 +120,22 @@ export const concernSubmit: Reducer<'concern.submit'> = (state, a, ctx) => {
 // ── AI result (server only) ─────────────────────────────────────────────────
 
 /**
+ * Has staff (or the patient) acted on this concern since it was created? Status other
+ * than 'new', an assignee, an approved reply, patient feedback, or a role re-route by
+ * `concern.assign` (found in the action log, because a re-route without an assignee
+ * leaves status 'new' and the concern has no field that remembers the original role).
+ */
+function staffTouched(state: AppState, c: Concern): boolean {
+  if (c.status !== 'new' || c.assignee || c.reply || c.feedback) return true;
+  return state.log.some((entry) => {
+    const act = entry.action as { type?: unknown; concernId?: unknown; ownerRole?: unknown } | null;
+    return !!act && act.type === 'concern.assign' && act.concernId === c.id && act.ownerRole !== undefined;
+  });
+}
+
+/**
  * Replace the fallback concerns of one submission with the AI result. Concerns
- * staff have touched (status other than 'new', or an assignee) are kept as they
+ * staff have touched (see staffTouched) are kept as they
  * are, and result items of the same category are skipped. Untouched concerns
  * whose category the AI also found are updated in place (same ID, so the board
  * card and the patient tracker do not jump); the rest are removed. New
@@ -134,7 +148,7 @@ export const concernTriaged: Reducer<'concern.triaged'> = (state, a) => {
   const slot = state.slots.find((s) => s.id === first.slotId);
   if (!slot) throw notFound('slot', first.slotId);
 
-  const touched = group.filter((c) => c.status !== 'new' || c.assignee);
+  const touched = group.filter((c) => staffTouched(state, c));
   const untouched = group.filter((c) => !touched.includes(c));
   const keptCategories = new Set(touched.map((c) => c.category));
   const reusable = [...untouched];

@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TriageResult } from '@/lib/actions';
 import { DispatchError } from './errors';
+import { setNextEventProvider } from './sim-hooks';
+import { dispatch, getState, resetStoreForTests } from './store';
 import {
   ELENA_TEXT, ELENA_TOKEN, MARCUS_TEXT, MARCUS_TOKEN, advanceTo, apply, at, seedAt,
 } from './test-helpers';
@@ -14,10 +16,10 @@ function elenaSubmitted() {
 describe('concern.submit', () => {
   it("splits Elena's message, with resolve-by 8:30 AM for the blocker (slot 10:30 − 120 min)", () => {
     const { state, result } = elenaSubmitted();
-    expect(result).toEqual({ submissionId: 'sub-0005', concernIds: ['c-0005', 'c-0006'] });
+    expect(result).toEqual({ submissionId: 'sub-0006', concernIds: ['c-0006', 'c-0007'] });
     const [implant, interp] = result!.concernIds!.map((id) => state.concerns.find((c) => c.id === id)!);
     expect(implant).toMatchObject({
-      slotId: 'slot-elena', patientId: 'pt-elena', submissionId: 'sub-0005', source: 'patient',
+      slotId: 'slot-elena', patientId: 'pt-elena', submissionId: 'sub-0006', source: 'patient',
       category: 'implant_device', severity: 'blocker', ownerRole: 'technologist', status: 'new',
       resolveBy: at('08:30'), createdAt: at('07:40'), rawText: ELENA_TEXT, language: 'es',
     });
@@ -80,17 +82,46 @@ describe('concern.triaged', () => {
 
   it('replaces untouched concerns in place, keeps touched ones, and gives new categories fresh IDs', () => {
     let { state } = elenaSubmitted();
-    state = apply(state, { type: 'concern.assign', concernId: 'c-0006', assignee: 'Kim L.' }, 'Kim L.').state;
-    const r = apply(state, { type: 'concern.triaged', submissionId: 'sub-0005', result: aiResult, source: 'llm' }, 'ai');
-    const group = r.state.concerns.filter((c) => c.submissionId === 'sub-0005');
-    expect(group.map((c) => c.id).sort()).toEqual(['c-0005', 'c-0006', 'c-0007']);
-    const implant = group.find((c) => c.id === 'c-0005')!;
+    state = apply(state, { type: 'concern.assign', concernId: 'c-0007', assignee: 'Kim L.' }, 'Kim L.').state;
+    const r = apply(state, { type: 'concern.triaged', submissionId: 'sub-0006', result: aiResult, source: 'llm' }, 'ai');
+    const group = r.state.concerns.filter((c) => c.submissionId === 'sub-0006');
+    expect(group.map((c) => c.id).sort()).toEqual(['c-0006', 'c-0007', 'c-0008']);
+    const implant = group.find((c) => c.id === 'c-0006')!;
     expect(implant.ai).toMatchObject({ source: 'llm', summary: 'Pacemaker since 2019.' });
     expect(implant.englishText).toBe(aiResult.englishText);
-    const interp = group.find((c) => c.id === 'c-0006')!;
+    const interp = group.find((c) => c.id === 'c-0007')!;
     expect(interp).toMatchObject({ assignee: 'Kim L.', status: 'assigned' });
     expect(interp.ai.source).toBe('fallback');
-    expect(group.find((c) => c.id === 'c-0007')).toMatchObject({ category: 'claustrophobia_anxiety', createdAt: at('07:40') });
+    expect(group.find((c) => c.id === 'c-0008')).toMatchObject({ category: 'claustrophobia_anxiety', createdAt: at('07:40') });
+  });
+
+  it('keeps a concern with an approved reply or patient feedback, even while still new and unassigned (#16)', () => {
+    let { state } = elenaSubmitted();
+    state = apply(state, { type: 'concern.reply', concernId: 'c-0007', text: 'Tendremos un intérprete.', approvedBy: 'Kim L.' }, 'Kim L.').state;
+    state = apply(state, { type: 'concern.feedback', concernId: 'c-0006', helpful: true }, 'patient').state;
+    const r = apply(state, { type: 'concern.triaged', submissionId: 'sub-0006', result: aiResult, source: 'llm' }, 'ai');
+    const interp = r.state.concerns.find((c) => c.id === 'c-0007')!;
+    expect(interp.reply).toMatchObject({ text: 'Tendremos un intérprete.', approvedBy: 'Kim L.' });
+    expect(interp.ai.source).toBe('fallback');
+    const implant = r.state.concerns.find((c) => c.id === 'c-0006')!;
+    expect(implant.feedback).toEqual({ helpful: true });
+    expect(implant.ai.source).toBe('fallback');
+  });
+
+  it('keeps a concern staff re-routed to another role without an assignee (#16, via the action log)', () => {
+    resetStoreForTests();
+    setNextEventProvider(undefined);
+    dispatch({ type: 'sim.jump', to: at('07:40') }, 'presenter');
+    dispatch({ type: 'concern.submit', token: ELENA_TOKEN, text: ELENA_TEXT, chips: [], language: 'es' }, 'patient');
+    dispatch({ type: 'concern.assign', concernId: 'c-0006', ownerRole: 'radiologist' }, 'Omar F.');
+    expect(getState().concerns.find((c) => c.id === 'c-0006')).toMatchObject({ status: 'new', ownerRole: 'radiologist' });
+    dispatch({ type: 'concern.triaged', submissionId: 'sub-0006', result: aiResult, source: 'llm' }, 'ai');
+    const implant = getState().concerns.find((c) => c.id === 'c-0006')!;
+    expect(implant).toMatchObject({ ownerRole: 'radiologist', status: 'new' });
+    expect(implant.ai.source).toBe('fallback');
+    // The untouched interpreter concern is still replaced by the AI result.
+    expect(getState().concerns.find((c) => c.id === 'c-0007')!.ai.source).toBe('llm');
+    resetStoreForTests();
   });
 });
 
@@ -98,25 +129,25 @@ describe('staff lifecycle', () => {
   it('assign sets assignedAt once; start, reply and resolve record who and when', () => {
     let { state } = elenaSubmitted();
     state = advanceTo(state, '07:45');
-    state = apply(state, { type: 'concern.assign', concernId: 'c-0006', assignee: 'Kim L.' }, 'Kim L.').state;
-    expect(state.concerns.find((c) => c.id === 'c-0006')).toMatchObject({ status: 'assigned', assignedAt: at('07:45') });
+    state = apply(state, { type: 'concern.assign', concernId: 'c-0007', assignee: 'Kim L.' }, 'Kim L.').state;
+    expect(state.concerns.find((c) => c.id === 'c-0007')).toMatchObject({ status: 'assigned', assignedAt: at('07:45') });
 
     state = advanceTo(state, '07:46');
-    state = apply(state, { type: 'concern.assign', concernId: 'c-0006', assignee: 'Dana K.' }, 'Dana K.').state;
-    expect(state.concerns.find((c) => c.id === 'c-0006')!.assignedAt).toBe(at('07:45'));
+    state = apply(state, { type: 'concern.assign', concernId: 'c-0007', assignee: 'Dana K.' }, 'Dana K.').state;
+    expect(state.concerns.find((c) => c.id === 'c-0007')!.assignedAt).toBe(at('07:45'));
 
-    state = apply(state, { type: 'concern.start', concernId: 'c-0005' }, 'Omar F.').state;
-    expect(state.concerns.find((c) => c.id === 'c-0005')).toMatchObject({ status: 'in_progress', assignee: 'Omar F.', assignedAt: at('07:46') });
+    state = apply(state, { type: 'concern.start', concernId: 'c-0006' }, 'Omar F.').state;
+    expect(state.concerns.find((c) => c.id === 'c-0006')).toMatchObject({ status: 'in_progress', assignee: 'Omar F.', assignedAt: at('07:46') });
 
     state = advanceTo(state, '07:48');
-    state = apply(state, { type: 'concern.reply', concernId: 'c-0006', text: 'Reservamos un intérprete.', approvedBy: 'Kim L.' }).state;
-    state = apply(state, { type: 'concern.resolve', concernId: 'c-0006', outcome: 'plan_in_place', note: 'Interpreter booked', by: 'Kim L.' }).state;
-    expect(state.concerns.find((c) => c.id === 'c-0006')).toMatchObject({
+    state = apply(state, { type: 'concern.reply', concernId: 'c-0007', text: 'Reservamos un intérprete.', approvedBy: 'Kim L.' }).state;
+    state = apply(state, { type: 'concern.resolve', concernId: 'c-0007', outcome: 'plan_in_place', note: 'Interpreter booked', by: 'Kim L.' }).state;
+    expect(state.concerns.find((c) => c.id === 'c-0007')).toMatchObject({
       status: 'resolved',
       reply: { text: 'Reservamos un intérprete.', approvedBy: 'Kim L.', at: at('07:48') },
       resolution: { outcome: 'plan_in_place', extraSetupMin: 0, by: 'Kim L.', at: at('07:48') },
     });
-    expect(() => apply(state, { type: 'concern.start', concernId: 'c-0006' })).toThrow(expect.objectContaining({ status: 409 }));
+    expect(() => apply(state, { type: 'concern.start', concernId: 'c-0007' })).toThrow(expect.objectContaining({ status: 409 }));
   });
 
   it('stores extraSetupMin on resolve (L2 hand-off for Marcus)', () => {
@@ -152,7 +183,7 @@ describe('concern.resolve frees the slot (L4)', () => {
   it("Elena rescheduled at 8:20 → slot moved and gap decision gd-slot-elena 10:15–11:30", () => {
     let { state } = elenaSubmitted();
     state = advanceTo(state, '08:20');
-    const r = apply(state, { type: 'concern.resolve', concernId: 'c-0005', outcome: 'rescheduled', note: 'MR-conditional at 1.5T only', by: 'Ruth P.' });
+    const r = apply(state, { type: 'concern.resolve', concernId: 'c-0006', outcome: 'rescheduled', note: 'MR-conditional at 1.5T only', by: 'Ruth P.' });
     expect(r.result).toEqual({ slotId: 'slot-elena', gapDecisionId: 'gd-slot-elena' });
     expect(r.state.slots.find((s) => s.id === 'slot-elena')!.status).toBe('moved');
     // Candidates come from the engine's backfill (§9): at 8:20 Priya could start at 10:40 AM.
@@ -166,6 +197,6 @@ describe('concern.resolve frees the slot (L4)', () => {
     }]);
     // Open concerns on a freed slot stop escalating.
     const later = advanceTo(r.state, '09:45');
-    expect(later.concerns.find((c) => c.id === 'c-0006')!.status).toBe('new');
+    expect(later.concerns.find((c) => c.id === 'c-0007')!.status).toBe('new');
   });
 });

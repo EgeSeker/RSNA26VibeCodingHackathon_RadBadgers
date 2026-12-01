@@ -7,6 +7,7 @@ import type { ActionInput } from '@/lib/actions';
 import { SIM_SPEEDS } from '@/lib/config';
 import { addMinutes } from '@/lib/format';
 import type { AppState, ScenarioMode } from '@/lib/types';
+import { initialScenarioPick } from './hub-model';
 
 /** Scenario files are added by the integrator under data/scenarios/; the picker only names them. */
 const SCENARIOS = [
@@ -23,7 +24,8 @@ export function SimControls({
   state: AppState;
   send: (action: ActionInput, actor: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
-  const [scenario, setScenario] = useState<string>(state.scenario?.name ?? 'a-day-at-lakeside');
+  // Not keyed on the running scenario, so the presenter's last pick survives a Reset (#21).
+  const [scenario, setScenario] = useState<string>(() => initialScenarioPick(state));
   const [mode, setMode] = useState<ScenarioMode>(state.scenario?.mode ?? 'autoplay');
   const [error, setError] = useState<string>();
   const { playing, speed, now } = state.clock;

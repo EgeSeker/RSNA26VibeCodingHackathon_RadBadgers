@@ -6,7 +6,9 @@
  */
 import { addMinutes, maxISO, minutesBetween, toMs } from '@/lib/format';
 import type { AppState, LowPowerState, Nap, Scanner } from '@/lib/types';
+import { napIntervalAt } from '@/engine/powernap';
 import { conflict, notFound } from '../errors';
+import { ceilToGrid } from '../gap-helpers';
 import { updateById, type Reducer } from './types';
 
 function getNap(state: AppState, napId: string): Nap {
@@ -32,16 +34,20 @@ export function savedKwh(scanner: Scanner, lp: LowPowerState, napStart: string, 
 
 const put = (state: AppState, nap: Nap): AppState => ({ ...state, naps: updateById(state.naps, nap.id, () => nap) });
 
-/** "Power-save now": the nap cannot start before the scanner can enter the state. */
+/**
+ * "Power-save now": the nap cannot start before the scanner can enter the state. Like the
+ * engine, the nap start is rounded up to the whole minute (against the nap), so an accept
+ * at an odd second never claims seconds the scanner was not resting.
+ */
 export const napAccept: Reducer<'nap.accept'> = (state, a, ctx) => {
   const nap = getNap(state, a.napId);
   if (nap.status !== 'offered' && nap.status !== 'planned') throw conflict(`Nap ${nap.id} is ${nap.status}, not offered`);
   const { scanner, lp } = napState(state, nap);
-  const napStart = maxISO(nap.napStart, addMinutes(ctx.now, lp.enterMin));
+  const napStart = maxISO(nap.napStart, ceilToGrid(addMinutes(ctx.now, lp.enterMin), 1));
   if (toMs(napStart) >= toMs(nap.wakeStart)) throw conflict(`Nap ${nap.id} no longer fits before its wake start`);
   // A later nap start means fewer minutes in the state: keep the projection honest (rule 7).
   const projectedKwh = napStart === nap.napStart ? nap.projectedKwh : Math.max(0, savedKwh(scanner, lp, napStart, nap.wakeStart));
-  return { state: put(state, { ...nap, status: 'accepted', napStart, projectedKwh }) };
+  return { state: put(state, { ...nap, status: 'accepted', napStart, projectedKwh, acceptedAt: ctx.now }) };
 };
 
 export const napDecline: Reducer<'nap.decline'> = (state, a) => {
@@ -53,10 +59,16 @@ export const napDecline: Reducer<'nap.decline'> = (state, a) => {
 /**
  * "Wake now": wake-up starts at once and finishes wakeMin later. Reason `woken_early`
  * makes the engine finish it as `woken_early`, with realized kWh from actual minutes.
+ * An accepted nap whose interval has not begun (the scanner is still scanning or ready)
+ * has nothing to wake: the acceptance is cancelled instead. The nap is removed, and the
+ * engine plans that gap again from fresh bounds (planned or offered, same id).
  */
 export const napWake: Reducer<'nap.wake'> = (state, a, ctx) => {
   const nap = getNap(state, a.napId);
   if (nap.status !== 'accepted' && nap.status !== 'napping') throw conflict(`Nap ${nap.id} is ${nap.status}; nothing to wake`);
+  if (nap.status === 'accepted' && toMs(ctx.now) < toMs(napIntervalAt(nap).from)) {
+    return { state: { ...state, naps: state.naps.filter((n) => n.id !== nap.id) }, result: { napId: nap.id } };
+  }
   const { lp } = napState(state, nap);
   const reasons = nap.reasons.includes('woken_early') ? nap.reasons : [...nap.reasons, 'woken_early'];
   return { state: put(state, { ...nap, status: 'waking', wakeStart: ctx.now, readyAt: addMinutes(ctx.now, lp.wakeMin), reasons }) };
