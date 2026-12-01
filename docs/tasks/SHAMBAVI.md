@@ -37,9 +37,11 @@ Done when: submitting from a phone-width browser creates a concern in state.
 
 `src/ai/fallback.ts`, pure and deterministic, so the demo works offline.
 
+> **Contract (Ege, Phase 0):** export `fallbackTriage: TriageFn` (`TriageInput` → `TriageResult`, both in `src/lib/actions.ts`). The `concern.submit` reducer calls it and creates the concerns; the flow is written at the top of `src/lib/actions.ts`. The reducer computes resolve-by with `resolveByFor` in `src/lib/rules.ts`, so the fallback does not.
+
 1. EN/ES keyword classifier into the `ConcernCategory` list.
 2. Apply the routing table (§8.2): default owner role, severity, typical extra setup.
-3. Resolve-by (§8.3): blocker −120 min, needs_action −60, info −15. If already passed, now + 15 min and `late`.
+3. Resolve-by (§8.3): blocker −120 min, needs_action −60, info −15. If already passed, now + 15 min and `late`. *(Done by the reducer with `resolveByFor`; use it in your tests and on the board.)*
 4. A template patient reply in the patient's language, naming who follows up. No clearance language.
 5. Split one message into several concerns (Elena: pacemaker plus interpreter).
 6. Emergency keywords set `emergency: true`.
@@ -52,15 +54,17 @@ Done when: submitting from a phone-width browser creates a concern in state.
 3. Filters: Mine, Unassigned, Overdue, by role. Header counts.
 4. Actions: assign, start, reply (staff edits and approves the draft), resolve.
 5. Resolve form: outcome (§6), note, and **`extraSetupMin`** (0, 5, 10, 15, 20). This is the handoff to PowerNap, so it must be saved on the concern and visible on the card.
-6. Fill-or-nap cards for freed slots (`gap.release`, `slot.backfill`).
+6. Fill-or-nap cards for freed slots (`gap.release`, `slot.backfill`). Show each candidate's `proposedStart`; the reducer recomputes the start when you dispatch. Fixture: `FIXTURE_GAP_DECISION_ELENA` in `src/lib/fixtures.ts`.
 7. Sort by resolve-by. Overdue cards pulse and become `escalated`.
 8. Readable at 1280×720 with no scrolling.
+
+> **Contract notes (Ege, Phase 0):** "Mine" = `assignee === STAFF_BY_ROLE[role].name` (`src/lib/config.ts`); assign, reply and resolve record that name. Column mapping for `triaged` and `escalated` is in the `CONCERN_STATUSES` comment in `src/lib/types.ts`. Show the emergency message on the patient page only when `concern.emergency` is true, never on `escalated` alone.
 
 Done when: the Marcus flow works by hand: submit, assign to nurse, resolve with +10 min.
 
 ## Step 5 — Readiness (Tue morning)
 
-`src/engine/readiness.ts`, pure, with unit tests: `ready`, `attention`, `blocked`, `overdue`, `no_response`. Juhi's `/day` consumes this, so keep the exported function name and signature stable once pushed.
+`src/engine/readiness.ts`, pure, with unit tests: `ready`, `attention`, `blocked`, `overdue`, `no_response`. Juhi's `/day` consumes this, so keep the exported function name and signature stable once pushed. `no_response` = `Patient.linkOpenedAt` unset, except slots on `alwaysReady` scanners (ED) or with priority `stat`, which never get it (no link is sent).
 
 ## Step 6 — Live AI triage (Tue afternoon, P1-10)
 

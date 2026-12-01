@@ -107,6 +107,7 @@ Browser (role views) ──poll 1 s──▶ GET /api/state?v=N
 ```
 
 - **Stack:** Next.js (App Router), TypeScript strict, Tailwind, shadcn/ui, lucide-react, Recharts, zod, Vitest. `@anthropic-ai/sdk` on the server. `qrcode` for the patient QR. Current Node LTS.
+- **Installed (Nov 30):** Next.js 16.4 (Turbopack; Cache Components and Partial Prefetching on), React 19.3, Tailwind 4, shadcn/ui `base-nova` (Base UI primitives, not Radix), zod 4, Vitest 5, Node 24. This Next.js differs from what AI tools remember: read `node_modules/next/dist/docs/` before writing framework code. Cache Components is turned off on purpose (see `docs/DECISIONS.md`).
 - **One process, no database.** State is an in-memory singleton kept on `globalThis`, so dev hot-reload and separate route bundles share one instance. It is seeded from `data/seed.json`. Reset means reloading the seed.
 - **Polling, not sockets.** `GET /api/state?v=<version>` returns `{ unchanged: true }` when nothing changed. `history` and `log` are sent only with `?include=`. Build SSE or WebSockets only after all of P0 works; nobody can see the difference in a demo.
 - **Run the demo from a production build on one Node server.** Do not put the API on serverless or edge: in-memory state would not be shared.

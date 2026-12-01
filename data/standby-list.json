@@ -1,0 +1,101 @@
+{
+  "_note": "Synthetic standby list: patients who agreed to come at short notice (§9). Priya N. is the hero backfill for Elena's freed MR-2 slot (§11, 8:26 AM): she is the only MR entry that fits MR-2 (3T, no wide bore) between 10:15 and 11:30 AM with 130 min notice. The others are filtered out on purpose (needs, notice or modality). Standby patients have opened their link (they agreed to standby), so a rescued slot never shows no_response.",
+  "entries": [
+    {
+      "patient": {
+        "id": "pt-priya",
+        "displayName": "Priya N.",
+        "language": "en",
+        "token": "h5n1v7tc",
+        "linkOpenedAt": "2026-11-20T09:05:00-06:00"
+      },
+      "modality": "MR",
+      "examName": "MRI brain",
+      "durationMin": 25,
+      "noticeMin": 130,
+      "priority": "routine",
+      "waitingSince": "2026-11-20T09:00:00-06:00"
+    },
+    {
+      "patient": {
+        "id": "pt-sb-tomas",
+        "displayName": "Tomás R.",
+        "language": "es",
+        "token": "w2c9z4ke",
+        "linkOpenedAt": "2026-11-18T14:05:00-06:00"
+      },
+      "modality": "MR",
+      "examName": "MRI knee",
+      "durationMin": 30,
+      "needs": [
+        "wide-bore"
+      ],
+      "noticeMin": 60,
+      "priority": "routine",
+      "waitingSince": "2026-11-18T14:00:00-06:00"
+    },
+    {
+      "patient": {
+        "id": "pt-sb-grace",
+        "displayName": "Grace H.",
+        "language": "en",
+        "token": "b8t3q6mn",
+        "linkOpenedAt": "2026-11-19T11:35:00-06:00"
+      },
+      "modality": "MR",
+      "examName": "MRI abdomen",
+      "durationMin": 60,
+      "noticeMin": 240,
+      "priority": "routine",
+      "waitingSince": "2026-11-19T11:30:00-06:00"
+    },
+    {
+      "patient": {
+        "id": "pt-sb-lena",
+        "displayName": "Lena W.",
+        "language": "en",
+        "token": "f4j7x1rp",
+        "linkOpenedAt": "2026-11-21T08:20:00-06:00"
+      },
+      "modality": "MR",
+      "examName": "MRI shoulder",
+      "durationMin": 45,
+      "needs": [
+        "1.5T"
+      ],
+      "noticeMin": 90,
+      "priority": "routine",
+      "waitingSince": "2026-11-21T08:15:00-06:00"
+    },
+    {
+      "patient": {
+        "id": "pt-sb-ahmed",
+        "displayName": "Ahmed S.",
+        "language": "en",
+        "token": "y6d2k8vs",
+        "linkOpenedAt": "2026-11-23T10:05:00-06:00"
+      },
+      "modality": "CT",
+      "examName": "CT chest",
+      "durationMin": 15,
+      "noticeMin": 45,
+      "priority": "routine",
+      "waitingSince": "2026-11-23T10:00:00-06:00"
+    },
+    {
+      "patient": {
+        "id": "pt-sb-rosa",
+        "displayName": "Rosa P.",
+        "language": "es",
+        "token": "n3g5m9qw",
+        "linkOpenedAt": "2026-11-25T16:50:00-06:00"
+      },
+      "modality": "CT",
+      "examName": "CT abdomen and pelvis",
+      "durationMin": 20,
+      "noticeMin": 90,
+      "priority": "urgent",
+      "waitingSince": "2026-11-25T16:45:00-06:00"
+    }
+  ]
+}

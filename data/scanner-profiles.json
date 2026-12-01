@@ -1,0 +1,62 @@
+{
+  "_note": "Illustrative defaults chosen inside the published ranges in CLAUDE.md §12 (§7.4). Replace with metered or vendor values before quoting savings for a real site. scanKw is not specified in §7.4 and is set equal to readyKw until a sourced value exists. hours.close '24:00' means end of day.",
+  "scanners": [
+    {
+      "id": "MR-1", "name": "MRI 1 · 1.5T wide-bore", "modality": "MR", "fieldT": 1.5,
+      "tags": ["wide-bore"], "alwaysReady": false, "onCall": false,
+      "hours": { "open": "07:00", "close": "19:00" },
+      "readyKw": 11.0, "scanKw": 11.0, "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        { "id": "eco", "label": "Eco", "kw": 7.5, "enterMin": 1, "wakeMin": 5 },
+        { "id": "standby", "label": "Standby", "kw": 6.0, "enterMin": 2, "wakeMin": 15 }
+      ]
+    },
+    {
+      "id": "MR-2", "name": "MRI 2 · 3T", "modality": "MR", "fieldT": 3,
+      "tags": [], "alwaysReady": false, "onCall": false,
+      "hours": { "open": "07:00", "close": "19:00" },
+      "readyKw": 16.0, "scanKw": 16.0, "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        { "id": "eco", "label": "Eco", "kw": 10.0, "enterMin": 1, "wakeMin": 5 },
+        { "id": "standby", "label": "Standby", "kw": 7.4, "enterMin": 2, "wakeMin": 20 }
+      ]
+    },
+    {
+      "id": "MR-3", "name": "MRI 3 · 3T inpatient", "modality": "MR", "fieldT": 3,
+      "tags": ["inpatient"], "alwaysReady": false, "onCall": true,
+      "hours": { "open": "07:00", "close": "19:00" },
+      "readyKw": 18.0, "scanKw": 18.0, "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        { "id": "eco", "label": "Eco", "kw": 11.1, "enterMin": 1, "wakeMin": 5 },
+        { "id": "standby", "label": "Standby", "kw": 7.4, "enterMin": 2, "wakeMin": 20 }
+      ]
+    },
+    {
+      "id": "CT-1", "name": "CT 1 · outpatient", "modality": "CT",
+      "tags": [], "alwaysReady": false, "onCall": false,
+      "hours": { "open": "07:00", "close": "19:00" },
+      "readyKw": 2.1, "scanKw": 2.1, "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        { "id": "powersave", "label": "Power-save", "kw": 1.6, "enterMin": 0, "wakeMin": 0 },
+        { "id": "shutdown", "label": "Shutdown", "kw": 0.2, "enterMin": 3, "wakeMin": 15 }
+      ]
+    },
+    {
+      "id": "CT-2", "name": "CT 2 · inpatient", "modality": "CT",
+      "tags": ["inpatient"], "alwaysReady": false, "onCall": false,
+      "hours": { "open": "07:00", "close": "19:00" },
+      "readyKw": 2.6, "scanKw": 2.6, "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        { "id": "powersave", "label": "Power-save", "kw": 1.9, "enterMin": 0, "wakeMin": 0 },
+        { "id": "shutdown", "label": "Shutdown", "kw": 0.2, "enterMin": 3, "wakeMin": 15 }
+      ]
+    },
+    {
+      "id": "CT-ED", "name": "CT ED", "modality": "CT",
+      "tags": [], "alwaysReady": true, "onCall": false,
+      "hours": { "open": "00:00", "close": "24:00" },
+      "readyKw": 2.4, "scanKw": 2.4, "maxDeepNapsPerDay": 0,
+      "lowPower": []
+    }
+  ]
+}

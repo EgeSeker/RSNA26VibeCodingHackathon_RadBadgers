@@ -12,6 +12,7 @@ Workstream C (screens). Spec: `CLAUDE.md` §4, §7.6, §13. Start each session w
 - [ ] Create `src/components/shared/__fixtures__/naps.ts` with two fixtures:
   - T1: MR-2, nap 12:22 PM, wake 1:35 PM, ready 1:55 PM, 10.463 kWh.
   - T2: MR-2, nap 12:22 PM, wake 1:25 PM, ready 1:45 PM, 9.030 kWh, reason `extra_setup_10`.
+  - *(Ege, Phase 0: these already exist as `FIXTURE_NAP_T1`, `FIXTURE_NAP_T2` and `FIXTURE_NAP_T2_OFFERED` in `src/lib/fixtures.ts`; import them instead. Nap status `planned` is what `/day` draws before the gap starts; `offered` is the card on `/tech`. Reason and refusal codes are `NAP_REASON_CODES` and `NAP_REFUSAL_CODES` in `src/lib/types.ts`. Time and unit formatting: `src/lib/format.ts`.)*
 
 ## Step 1 — Shared components (Mon)
 
@@ -33,7 +34,7 @@ Tablet at arm's length: touch targets 44 px or bigger, one primary action per ca
    - Buttons: **Power-save now**, **Not now ▾** (reasons: add-on expected, patient care, QA or service, not convenient, other), **Why?**.
 2. Reason sentences are templates filled from reason codes. Never free text from an LLM.
 3. Accept dispatches `nap.accept`; decline dispatches `nap.decline` with a reason; `Wake now` dispatches `nap.wake`.
-4. While napping: countdown to wake start, realized kWh counter.
+4. While napping: countdown to wake start, realized kWh counter (from `savedSoFarKwh` in Hongkun's `metrics.ts`, so the number comes from one place, rule 7).
 5. A **Why not?** panel when there's no offer (reason code → sentence, e.g. fleet rule, always ready).
 6. Use "power-save", "eco" or "standby". Never "turn off the MRI".
 

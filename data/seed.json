@@ -1,0 +1,2656 @@
+{
+  "version": 1,
+  "clock": {
+    "now": "2026-12-01T06:00:00-06:00",
+    "speed": 60,
+    "playing": false
+  },
+  "scanners": [
+    {
+      "id": "MR-1",
+      "name": "MRI 1 · 1.5T wide-bore",
+      "modality": "MR",
+      "fieldT": 1.5,
+      "tags": [
+        "wide-bore"
+      ],
+      "alwaysReady": false,
+      "onCall": false,
+      "hours": {
+        "open": "07:00",
+        "close": "19:00"
+      },
+      "readyKw": 11,
+      "scanKw": 11,
+      "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        {
+          "id": "eco",
+          "label": "Eco",
+          "kw": 7.5,
+          "enterMin": 1,
+          "wakeMin": 5
+        },
+        {
+          "id": "standby",
+          "label": "Standby",
+          "kw": 6,
+          "enterMin": 2,
+          "wakeMin": 15
+        }
+      ],
+      "power": {
+        "state": "napping",
+        "lowPowerId": "standby",
+        "since": "2026-11-30T19:02:00-06:00"
+      }
+    },
+    {
+      "id": "MR-2",
+      "name": "MRI 2 · 3T",
+      "modality": "MR",
+      "fieldT": 3,
+      "tags": [],
+      "alwaysReady": false,
+      "onCall": false,
+      "hours": {
+        "open": "07:00",
+        "close": "19:00"
+      },
+      "readyKw": 16,
+      "scanKw": 16,
+      "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        {
+          "id": "eco",
+          "label": "Eco",
+          "kw": 10,
+          "enterMin": 1,
+          "wakeMin": 5
+        },
+        {
+          "id": "standby",
+          "label": "Standby",
+          "kw": 7.4,
+          "enterMin": 2,
+          "wakeMin": 20
+        }
+      ],
+      "power": {
+        "state": "ready",
+        "since": "2026-12-01T06:00:00-06:00"
+      }
+    },
+    {
+      "id": "MR-3",
+      "name": "MRI 3 · 3T inpatient",
+      "modality": "MR",
+      "fieldT": 3,
+      "tags": [
+        "inpatient"
+      ],
+      "alwaysReady": false,
+      "onCall": true,
+      "hours": {
+        "open": "07:00",
+        "close": "19:00"
+      },
+      "readyKw": 18,
+      "scanKw": 18,
+      "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        {
+          "id": "eco",
+          "label": "Eco",
+          "kw": 11.1,
+          "enterMin": 1,
+          "wakeMin": 5
+        },
+        {
+          "id": "standby",
+          "label": "Standby",
+          "kw": 7.4,
+          "enterMin": 2,
+          "wakeMin": 20
+        }
+      ],
+      "power": {
+        "state": "ready",
+        "since": "2026-12-01T06:00:00-06:00"
+      }
+    },
+    {
+      "id": "CT-1",
+      "name": "CT 1 · outpatient",
+      "modality": "CT",
+      "tags": [],
+      "alwaysReady": false,
+      "onCall": false,
+      "hours": {
+        "open": "07:00",
+        "close": "19:00"
+      },
+      "readyKw": 2.1,
+      "scanKw": 2.1,
+      "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        {
+          "id": "powersave",
+          "label": "Power-save",
+          "kw": 1.6,
+          "enterMin": 0,
+          "wakeMin": 0
+        },
+        {
+          "id": "shutdown",
+          "label": "Shutdown",
+          "kw": 0.2,
+          "enterMin": 3,
+          "wakeMin": 15
+        }
+      ],
+      "power": {
+        "state": "ready",
+        "since": "2026-12-01T06:00:00-06:00"
+      }
+    },
+    {
+      "id": "CT-2",
+      "name": "CT 2 · inpatient",
+      "modality": "CT",
+      "tags": [
+        "inpatient"
+      ],
+      "alwaysReady": false,
+      "onCall": false,
+      "hours": {
+        "open": "07:00",
+        "close": "19:00"
+      },
+      "readyKw": 2.6,
+      "scanKw": 2.6,
+      "maxDeepNapsPerDay": 3,
+      "lowPower": [
+        {
+          "id": "powersave",
+          "label": "Power-save",
+          "kw": 1.9,
+          "enterMin": 0,
+          "wakeMin": 0
+        },
+        {
+          "id": "shutdown",
+          "label": "Shutdown",
+          "kw": 0.2,
+          "enterMin": 3,
+          "wakeMin": 15
+        }
+      ],
+      "power": {
+        "state": "ready",
+        "since": "2026-12-01T06:00:00-06:00"
+      }
+    },
+    {
+      "id": "CT-ED",
+      "name": "CT ED",
+      "modality": "CT",
+      "tags": [],
+      "alwaysReady": true,
+      "onCall": false,
+      "hours": {
+        "open": "00:00",
+        "close": "24:00"
+      },
+      "readyKw": 2.4,
+      "scanKw": 2.4,
+      "maxDeepNapsPerDay": 0,
+      "lowPower": [],
+      "power": {
+        "state": "ready",
+        "since": "2026-12-01T06:00:00-06:00"
+      }
+    }
+  ],
+  "patients": [
+    {
+      "id": "pt-elena",
+      "displayName": "Elena M.",
+      "language": "es",
+      "token": "k7q2m9xa"
+    },
+    {
+      "id": "pt-marcus",
+      "displayName": "Marcus B.",
+      "language": "en",
+      "token": "r3x8p2wd",
+      "linkOpenedAt": "2026-11-29T18:12:00-06:00"
+    },
+    {
+      "id": "pt-001",
+      "displayName": "Kofi E.",
+      "language": "es",
+      "token": "2re8yac7",
+      "linkOpenedAt": "2026-11-28T15:20:00-06:00"
+    },
+    {
+      "id": "pt-002",
+      "displayName": "Zane B.",
+      "language": "en",
+      "token": "xs3sdacg",
+      "linkOpenedAt": "2026-11-29T17:30:00-06:00"
+    },
+    {
+      "id": "pt-003",
+      "displayName": "Olga F.",
+      "language": "en",
+      "token": "k6bf6jpp"
+    },
+    {
+      "id": "pt-004",
+      "displayName": "Hugo N.",
+      "language": "en",
+      "token": "j3pgmhcw",
+      "linkOpenedAt": "2026-11-30T15:50:00-06:00"
+    },
+    {
+      "id": "pt-005",
+      "displayName": "Sam D.",
+      "language": "en",
+      "token": "y77n6dr4"
+    },
+    {
+      "id": "pt-006",
+      "displayName": "Avery P.",
+      "language": "es",
+      "token": "8275p7mt",
+      "linkOpenedAt": "2026-11-28T14:05:00-06:00"
+    },
+    {
+      "id": "pt-007",
+      "displayName": "Sam V.",
+      "language": "en",
+      "token": "mp6g3fyz",
+      "linkOpenedAt": "2026-11-30T19:00:00-06:00"
+    },
+    {
+      "id": "pt-008",
+      "displayName": "Xavi F.",
+      "language": "en",
+      "token": "x2y2ympn",
+      "linkOpenedAt": "2026-11-28T12:00:00-06:00"
+    },
+    {
+      "id": "pt-009",
+      "displayName": "Elif E.",
+      "language": "en",
+      "token": "cj9d35ft",
+      "linkOpenedAt": "2026-11-30T12:40:00-06:00"
+    },
+    {
+      "id": "pt-010",
+      "displayName": "Tara E.",
+      "language": "es",
+      "token": "qv885drd",
+      "linkOpenedAt": "2026-11-29T19:07:00-06:00"
+    },
+    {
+      "id": "pt-011",
+      "displayName": "Clara E.",
+      "language": "es",
+      "token": "5g3ecd6j",
+      "linkOpenedAt": "2026-11-29T10:10:00-06:00"
+    },
+    {
+      "id": "pt-012",
+      "displayName": "Wen W.",
+      "language": "en",
+      "token": "8dkvs3qk",
+      "linkOpenedAt": "2026-11-30T19:30:00-06:00"
+    },
+    {
+      "id": "pt-013",
+      "displayName": "Femi W.",
+      "language": "en",
+      "token": "f29b7f8j",
+      "linkOpenedAt": "2026-11-30T20:15:00-06:00"
+    },
+    {
+      "id": "pt-014",
+      "displayName": "Xavi B.",
+      "language": "es",
+      "token": "3cfj72kw"
+    },
+    {
+      "id": "pt-015",
+      "displayName": "Femi J.",
+      "language": "en",
+      "token": "bthdhvvr"
+    },
+    {
+      "id": "pt-016",
+      "displayName": "Mina A.",
+      "language": "en",
+      "token": "8q9h27b6",
+      "linkOpenedAt": "2026-11-30T15:15:00-06:00"
+    },
+    {
+      "id": "pt-017",
+      "displayName": "Sam M.",
+      "language": "en",
+      "token": "n97z34f7",
+      "linkOpenedAt": "2026-11-29T10:50:00-06:00"
+    },
+    {
+      "id": "pt-018",
+      "displayName": "Diego G.",
+      "language": "es",
+      "token": "w5p7989z",
+      "linkOpenedAt": "2026-11-28T17:45:00-06:00"
+    },
+    {
+      "id": "pt-019",
+      "displayName": "Luis H.",
+      "language": "en",
+      "token": "v4f5hpt8",
+      "linkOpenedAt": "2026-11-30T18:15:00-06:00"
+    },
+    {
+      "id": "pt-020",
+      "displayName": "Sven J.",
+      "language": "es",
+      "token": "3qya3yfa",
+      "linkOpenedAt": "2026-11-29T16:05:00-06:00"
+    },
+    {
+      "id": "pt-021",
+      "displayName": "Noor D.",
+      "language": "en",
+      "token": "mf4b68aw",
+      "linkOpenedAt": "2026-11-30T13:55:00-06:00"
+    },
+    {
+      "id": "pt-022",
+      "displayName": "Ben M.",
+      "language": "es",
+      "token": "hbydpnc2",
+      "linkOpenedAt": "2026-11-28T09:45:00-06:00"
+    },
+    {
+      "id": "pt-023",
+      "displayName": "Hana G.",
+      "language": "en",
+      "token": "8rajtecn"
+    },
+    {
+      "id": "pt-024",
+      "displayName": "Paolo R.",
+      "language": "en",
+      "token": "nbqg6hxv",
+      "linkOpenedAt": "2026-11-29T13:35:00-06:00"
+    },
+    {
+      "id": "pt-025",
+      "displayName": "Ana H.",
+      "language": "en",
+      "token": "5243rwra",
+      "linkOpenedAt": "2026-11-29T17:45:00-06:00"
+    },
+    {
+      "id": "pt-026",
+      "displayName": "Femi C.",
+      "language": "en",
+      "token": "pcatzxvm"
+    },
+    {
+      "id": "pt-027",
+      "displayName": "Mina W.",
+      "language": "en",
+      "token": "kgnwennr",
+      "linkOpenedAt": "2026-11-30T19:40:00-06:00"
+    },
+    {
+      "id": "pt-028",
+      "displayName": "Xavi M.",
+      "language": "en",
+      "token": "sw9t2ksp",
+      "linkOpenedAt": "2026-11-29T14:20:00-06:00"
+    },
+    {
+      "id": "pt-029",
+      "displayName": "Iris R.",
+      "language": "en",
+      "token": "zrn4y478",
+      "linkOpenedAt": "2026-11-28T17:15:00-06:00"
+    },
+    {
+      "id": "pt-030",
+      "displayName": "Zoe K.",
+      "language": "en",
+      "token": "mjbdpqpx",
+      "linkOpenedAt": "2026-11-30T12:10:00-06:00"
+    },
+    {
+      "id": "pt-031",
+      "displayName": "Owen V.",
+      "language": "en",
+      "token": "nfg7trk9",
+      "linkOpenedAt": "2026-11-28T11:40:00-06:00"
+    },
+    {
+      "id": "pt-032",
+      "displayName": "Quinn E.",
+      "language": "en",
+      "token": "m566r45z"
+    },
+    {
+      "id": "pt-033",
+      "displayName": "Paolo D.",
+      "language": "en",
+      "token": "y5adxjrw"
+    },
+    {
+      "id": "pt-034",
+      "displayName": "Iris F.",
+      "language": "en",
+      "token": "ze2sj6de",
+      "linkOpenedAt": "2026-11-29T13:00:00-06:00"
+    },
+    {
+      "id": "pt-035",
+      "displayName": "Isla R.",
+      "language": "es",
+      "token": "xp6czpqm",
+      "linkOpenedAt": "2026-11-30T20:55:00-06:00"
+    },
+    {
+      "id": "pt-036",
+      "displayName": "Maya H.",
+      "language": "en",
+      "token": "w89nzb36",
+      "linkOpenedAt": "2026-11-29T13:50:00-06:00"
+    },
+    {
+      "id": "pt-037",
+      "displayName": "Jonas W.",
+      "language": "en",
+      "token": "q8fak5ky",
+      "linkOpenedAt": "2026-11-28T09:25:00-06:00"
+    },
+    {
+      "id": "pt-038",
+      "displayName": "Isla J.",
+      "language": "en",
+      "token": "hte4zxgw",
+      "linkOpenedAt": "2026-11-28T09:25:00-06:00"
+    },
+    {
+      "id": "pt-039",
+      "displayName": "Fatima A.",
+      "language": "en",
+      "token": "g5t2z8aq",
+      "linkOpenedAt": "2026-11-30T10:45:00-06:00"
+    },
+    {
+      "id": "pt-040",
+      "displayName": "Yara K.",
+      "language": "en",
+      "token": "abkgh5cy",
+      "linkOpenedAt": "2026-11-28T16:50:00-06:00"
+    },
+    {
+      "id": "pt-041",
+      "displayName": "Owen B.",
+      "language": "en",
+      "token": "f2r2wt2g"
+    },
+    {
+      "id": "pt-042",
+      "displayName": "Freya V.",
+      "language": "en",
+      "token": "sr7ht2b6",
+      "linkOpenedAt": "2026-11-28T20:30:00-06:00"
+    },
+    {
+      "id": "pt-043",
+      "displayName": "Kira F.",
+      "language": "en",
+      "token": "nsjm3k2t",
+      "linkOpenedAt": "2026-11-29T10:35:00-06:00"
+    },
+    {
+      "id": "pt-044",
+      "displayName": "Amir A.",
+      "language": "en",
+      "token": "s5bj4rg7",
+      "linkOpenedAt": "2026-11-29T18:20:00-06:00"
+    },
+    {
+      "id": "pt-045",
+      "displayName": "Tara Y.",
+      "language": "es",
+      "token": "qapmqkyr",
+      "linkOpenedAt": "2026-11-30T20:05:00-06:00"
+    },
+    {
+      "id": "pt-046",
+      "displayName": "Yara M.",
+      "language": "en",
+      "token": "ysfkqh5x",
+      "linkOpenedAt": "2026-11-29T13:15:00-06:00"
+    },
+    {
+      "id": "pt-047",
+      "displayName": "Avery S.",
+      "language": "en",
+      "token": "qgfymb7b",
+      "linkOpenedAt": "2026-11-28T10:30:00-06:00"
+    },
+    {
+      "id": "pt-048",
+      "displayName": "Olga S.",
+      "language": "en",
+      "token": "aw9z99bm",
+      "linkOpenedAt": "2026-11-28T09:35:00-06:00"
+    },
+    {
+      "id": "pt-049",
+      "displayName": "Cyrus H.",
+      "language": "es",
+      "token": "gctpdtb8",
+      "linkOpenedAt": "2026-11-28T14:00:00-06:00"
+    },
+    {
+      "id": "pt-050",
+      "displayName": "Olga L.",
+      "language": "en",
+      "token": "m42f7kyt",
+      "linkOpenedAt": "2026-11-29T11:50:00-06:00"
+    },
+    {
+      "id": "pt-051",
+      "displayName": "Hugo V.",
+      "language": "en",
+      "token": "fb4wjd7d",
+      "linkOpenedAt": "2026-11-28T14:05:00-06:00"
+    },
+    {
+      "id": "pt-052",
+      "displayName": "Hana Y.",
+      "language": "en",
+      "token": "7c6eyv6v",
+      "linkOpenedAt": "2026-11-28T19:05:00-06:00"
+    },
+    {
+      "id": "pt-053",
+      "displayName": "Gita A.",
+      "language": "en",
+      "token": "338e2c6r",
+      "linkOpenedAt": "2026-11-30T17:25:00-06:00"
+    },
+    {
+      "id": "pt-054",
+      "displayName": "Ravi H.",
+      "language": "en",
+      "token": "kh7ehr2h",
+      "linkOpenedAt": "2026-11-29T09:45:00-06:00"
+    },
+    {
+      "id": "pt-055",
+      "displayName": "Wen T.",
+      "language": "en",
+      "token": "jn95bhnj",
+      "linkOpenedAt": "2026-11-28T15:30:00-06:00"
+    },
+    {
+      "id": "pt-056",
+      "displayName": "Ines N.",
+      "language": "es",
+      "token": "4mg293b3",
+      "linkOpenedAt": "2026-11-28T09:50:00-06:00"
+    },
+    {
+      "id": "pt-057",
+      "displayName": "Cyrus C.",
+      "language": "en",
+      "token": "7e6959h3",
+      "linkOpenedAt": "2026-11-30T15:35:00-06:00"
+    },
+    {
+      "id": "pt-058",
+      "displayName": "Dina B.",
+      "language": "en",
+      "token": "za4mra46",
+      "linkOpenedAt": "2026-11-29T11:15:00-06:00"
+    },
+    {
+      "id": "pt-059",
+      "displayName": "Elif A.",
+      "language": "en",
+      "token": "87f7g7sp",
+      "linkOpenedAt": "2026-11-30T09:10:00-06:00"
+    },
+    {
+      "id": "pt-060",
+      "displayName": "Gabe K.",
+      "language": "en",
+      "token": "2rnp5eps",
+      "linkOpenedAt": "2026-11-29T15:55:00-06:00"
+    },
+    {
+      "id": "pt-061",
+      "displayName": "Nico W.",
+      "language": "en",
+      "token": "cje6eyv4"
+    },
+    {
+      "id": "pt-062",
+      "displayName": "Sven G.",
+      "language": "en",
+      "token": "tsxjwexp",
+      "linkOpenedAt": "2026-11-28T15:25:00-06:00"
+    },
+    {
+      "id": "pt-063",
+      "displayName": "Emil V.",
+      "language": "en",
+      "token": "nmdbj593",
+      "linkOpenedAt": "2026-11-30T10:45:00-06:00"
+    },
+    {
+      "id": "pt-064",
+      "displayName": "Isla W.",
+      "language": "es",
+      "token": "9bqmvjeh"
+    },
+    {
+      "id": "pt-065",
+      "displayName": "Sven K.",
+      "language": "en",
+      "token": "nes5bvea",
+      "linkOpenedAt": "2026-11-28T19:45:00-06:00"
+    },
+    {
+      "id": "pt-066",
+      "displayName": "Maya J.",
+      "language": "en",
+      "token": "kh9rx4bj"
+    },
+    {
+      "id": "pt-067",
+      "displayName": "Bea Y.",
+      "language": "en",
+      "token": "hak7fzps",
+      "linkOpenedAt": "2026-11-29T20:20:00-06:00"
+    },
+    {
+      "id": "pt-068",
+      "displayName": "Clara J.",
+      "language": "en",
+      "token": "k3abw248",
+      "linkOpenedAt": "2026-11-28T20:45:00-06:00"
+    },
+    {
+      "id": "pt-069",
+      "displayName": "Isla G.",
+      "language": "en",
+      "token": "ac3v5scm",
+      "linkOpenedAt": "2026-11-30T08:45:00-06:00"
+    },
+    {
+      "id": "pt-070",
+      "displayName": "Freya D.",
+      "language": "en",
+      "token": "s7q7yfzn",
+      "linkOpenedAt": "2026-11-28T16:15:00-06:00"
+    },
+    {
+      "id": "pt-071",
+      "displayName": "Vera A.",
+      "language": "en",
+      "token": "caekkrm2",
+      "linkOpenedAt": "2026-11-28T16:45:00-06:00"
+    },
+    {
+      "id": "pt-072",
+      "displayName": "Dina R.",
+      "language": "en",
+      "token": "qm4ka3bk",
+      "linkOpenedAt": "2026-11-30T13:00:00-06:00"
+    },
+    {
+      "id": "pt-073",
+      "displayName": "Zane W.",
+      "language": "en",
+      "token": "hkx79z59",
+      "linkOpenedAt": "2026-11-29T20:50:00-06:00"
+    },
+    {
+      "id": "pt-074",
+      "displayName": "Hana H.",
+      "language": "es",
+      "token": "y9nvnkw7"
+    },
+    {
+      "id": "pt-075",
+      "displayName": "Ana K.",
+      "language": "en",
+      "token": "k4ejz5fh"
+    },
+    {
+      "id": "pt-076",
+      "displayName": "Hiro Y.",
+      "language": "en",
+      "token": "wxghb8d4"
+    },
+    {
+      "id": "pt-077",
+      "displayName": "Kira G.",
+      "language": "en",
+      "token": "ps3kbgh8"
+    },
+    {
+      "id": "pt-078",
+      "displayName": "Sam Y.",
+      "language": "en",
+      "token": "vc83mr6f"
+    },
+    {
+      "id": "pt-079",
+      "displayName": "Hugo R.",
+      "language": "en",
+      "token": "je65wxt8"
+    },
+    {
+      "id": "pt-080",
+      "displayName": "Cyrus L.",
+      "language": "en",
+      "token": "vwsrjd3k"
+    },
+    {
+      "id": "pt-081",
+      "displayName": "Umar S.",
+      "language": "en",
+      "token": "bngwznt3"
+    },
+    {
+      "id": "pt-082",
+      "displayName": "Chen N.",
+      "language": "en",
+      "token": "az5rxxag"
+    },
+    {
+      "id": "pt-083",
+      "displayName": "Ines T.",
+      "language": "en",
+      "token": "ztxegw46"
+    },
+    {
+      "id": "pt-084",
+      "displayName": "Owen H.",
+      "language": "en",
+      "token": "dp432zam"
+    },
+    {
+      "id": "pt-085",
+      "displayName": "Gita S.",
+      "language": "en",
+      "token": "xpveb4sy"
+    },
+    {
+      "id": "pt-priya",
+      "displayName": "Priya N.",
+      "language": "en",
+      "token": "h5n1v7tc",
+      "linkOpenedAt": "2026-11-20T09:05:00-06:00"
+    },
+    {
+      "id": "pt-sb-tomas",
+      "displayName": "Tomás R.",
+      "language": "es",
+      "token": "w2c9z4ke",
+      "linkOpenedAt": "2026-11-18T14:05:00-06:00"
+    },
+    {
+      "id": "pt-sb-grace",
+      "displayName": "Grace H.",
+      "language": "en",
+      "token": "b8t3q6mn",
+      "linkOpenedAt": "2026-11-19T11:35:00-06:00"
+    },
+    {
+      "id": "pt-sb-lena",
+      "displayName": "Lena W.",
+      "language": "en",
+      "token": "f4j7x1rp",
+      "linkOpenedAt": "2026-11-21T08:20:00-06:00"
+    },
+    {
+      "id": "pt-sb-ahmed",
+      "displayName": "Ahmed S.",
+      "language": "en",
+      "token": "y6d2k8vs",
+      "linkOpenedAt": "2026-11-23T10:05:00-06:00"
+    },
+    {
+      "id": "pt-sb-rosa",
+      "displayName": "Rosa P.",
+      "language": "es",
+      "token": "n3g5m9qw",
+      "linkOpenedAt": "2026-11-25T16:50:00-06:00"
+    }
+  ],
+  "slots": [
+    {
+      "id": "MR-1-1201-0700",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T07:00:00-06:00",
+      "end": "2026-12-01T07:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-001",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-0745",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T07:45:00-06:00",
+      "end": "2026-12-01T08:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-002",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI lumbar spine",
+        "contrast": false,
+        "needs": [
+          "wide-bore"
+        ]
+      }
+    },
+    {
+      "id": "MR-1-1201-0830",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T08:30:00-06:00",
+      "end": "2026-12-01T09:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-003",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI breast with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-1-1201-0930",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T09:30:00-06:00",
+      "end": "2026-12-01T10:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-004",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI shoulder",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1015",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T10:15:00-06:00",
+      "end": "2026-12-01T11:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-005",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1115",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T11:15:00-06:00",
+      "end": "2026-12-01T12:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-006",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1300",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T13:00:00-06:00",
+      "end": "2026-12-01T13:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-007",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI cervical spine",
+        "contrast": false,
+        "needs": [
+          "wide-bore"
+        ]
+      }
+    },
+    {
+      "id": "MR-1-1201-1345",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T13:45:00-06:00",
+      "end": "2026-12-01T14:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-008",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-1-1201-1445",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T14:45:00-06:00",
+      "end": "2026-12-01T15:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-009",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1530",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T15:30:00-06:00",
+      "end": "2026-12-01T16:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-010",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1630",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T16:30:00-06:00",
+      "end": "2026-12-01T17:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-011",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1715",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T17:15:00-06:00",
+      "end": "2026-12-01T18:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-012",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-1-1201-1800",
+      "scannerId": "MR-1",
+      "start": "2026-12-01T18:00:00-06:00",
+      "end": "2026-12-01T19:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-013",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-1-1202-0700",
+      "scannerId": "MR-1",
+      "start": "2026-12-02T07:00:00-06:00",
+      "end": "2026-12-02T07:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-014",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-0700",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T07:00:00-06:00",
+      "end": "2026-12-01T07:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-015",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-0745",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T07:45:00-06:00",
+      "end": "2026-12-01T08:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-016",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI hip",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-0830",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T08:30:00-06:00",
+      "end": "2026-12-01T09:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-017",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI prostate with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-2-1201-0930",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T09:30:00-06:00",
+      "end": "2026-12-01T10:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-018",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI shoulder",
+        "contrast": false
+      }
+    },
+    {
+      "id": "slot-elena",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T10:30:00-06:00",
+      "end": "2026-12-01T11:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-elena",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-1130",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T11:30:00-06:00",
+      "end": "2026-12-01T12:20:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-019",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI pelvis with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "slot-marcus",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T14:10:00-06:00",
+      "end": "2026-12-01T14:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-marcus",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-1500",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T15:00:00-06:00",
+      "end": "2026-12-01T15:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-020",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-1545",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T15:45:00-06:00",
+      "end": "2026-12-01T16:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-021",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI breast with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-2-1201-1645",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T16:45:00-06:00",
+      "end": "2026-12-01T17:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-022",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI cervical spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-1730",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T17:30:00-06:00",
+      "end": "2026-12-01T18:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-023",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1201-1815",
+      "scannerId": "MR-2",
+      "start": "2026-12-01T18:15:00-06:00",
+      "end": "2026-12-01T19:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-024",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-2-1202-0700",
+      "scannerId": "MR-2",
+      "start": "2026-12-02T07:00:00-06:00",
+      "end": "2026-12-02T07:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-025",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-0700",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T07:00:00-06:00",
+      "end": "2026-12-01T07:30:00-06:00",
+      "status": "scheduled",
+      "kind": "qa",
+      "priority": "routine"
+    },
+    {
+      "id": "MR-3-1201-0730",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T07:30:00-06:00",
+      "end": "2026-12-01T08:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-026",
+      "priority": "urgent",
+      "exam": {
+        "name": "MRI cervical spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-0845",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T08:45:00-06:00",
+      "end": "2026-12-01T09:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-027",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI brain with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-3-1201-1000",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T10:00:00-06:00",
+      "end": "2026-12-01T11:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-028",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI cervical spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-1115",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T11:15:00-06:00",
+      "end": "2026-12-01T12:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-029",
+      "priority": "urgent",
+      "exam": {
+        "name": "MRI shoulder",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-1200",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T12:00:00-06:00",
+      "end": "2026-12-01T13:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-030",
+      "priority": "urgent",
+      "exam": {
+        "name": "MRI shoulder",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-1300",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T13:00:00-06:00",
+      "end": "2026-12-01T14:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-031",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI breast with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "MR-3-1201-1415",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T14:15:00-06:00",
+      "end": "2026-12-01T15:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-032",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-1530",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T15:30:00-06:00",
+      "end": "2026-12-01T16:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-033",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1201-1700",
+      "scannerId": "MR-3",
+      "start": "2026-12-01T17:00:00-06:00",
+      "end": "2026-12-01T18:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-034",
+      "priority": "routine",
+      "exam": {
+        "name": "MRI knee",
+        "contrast": false
+      }
+    },
+    {
+      "id": "MR-3-1202-0730",
+      "scannerId": "MR-3",
+      "start": "2026-12-02T07:30:00-06:00",
+      "end": "2026-12-02T08:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-035",
+      "priority": "urgent",
+      "exam": {
+        "name": "MRI shoulder",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-0700",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T07:00:00-06:00",
+      "end": "2026-12-01T07:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-036",
+      "priority": "routine",
+      "exam": {
+        "name": "CT sinus",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-0730",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T07:30:00-06:00",
+      "end": "2026-12-01T07:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-037",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-0800",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T08:00:00-06:00",
+      "end": "2026-12-01T08:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-038",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-1-1201-0830",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T08:30:00-06:00",
+      "end": "2026-12-01T08:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-039",
+      "priority": "routine",
+      "exam": {
+        "name": "CT lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-0900",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T09:00:00-06:00",
+      "end": "2026-12-01T09:20:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-040",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-0920",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T09:20:00-06:00",
+      "end": "2026-12-01T09:40:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-041",
+      "priority": "routine",
+      "exam": {
+        "name": "CT lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1005",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T10:05:00-06:00",
+      "end": "2026-12-01T10:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-042",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-1-1201-1030",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T10:30:00-06:00",
+      "end": "2026-12-01T10:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-043",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1100",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T11:00:00-06:00",
+      "end": "2026-12-01T11:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-044",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1130",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T11:30:00-06:00",
+      "end": "2026-12-01T12:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-045",
+      "priority": "routine",
+      "exam": {
+        "name": "CT angiography chest",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-1-1201-1330",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T13:30:00-06:00",
+      "end": "2026-12-01T13:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-046",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1400",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T14:00:00-06:00",
+      "end": "2026-12-01T14:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-047",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1430",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T14:30:00-06:00",
+      "end": "2026-12-01T14:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-048",
+      "priority": "routine",
+      "exam": {
+        "name": "CT abdomen and pelvis with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-1-1201-1500",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T15:00:00-06:00",
+      "end": "2026-12-01T15:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-049",
+      "priority": "routine",
+      "exam": {
+        "name": "CT sinus",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1530",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T15:30:00-06:00",
+      "end": "2026-12-01T15:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-050",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1600",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T16:00:00-06:00",
+      "end": "2026-12-01T16:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-051",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1630",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T16:30:00-06:00",
+      "end": "2026-12-01T16:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-052",
+      "priority": "routine",
+      "exam": {
+        "name": "CT angiography chest",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-1-1201-1700",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T17:00:00-06:00",
+      "end": "2026-12-01T17:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-053",
+      "priority": "routine",
+      "exam": {
+        "name": "CT sinus",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1730",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T17:30:00-06:00",
+      "end": "2026-12-01T17:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-054",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1800",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T18:00:00-06:00",
+      "end": "2026-12-01T18:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-055",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1201-1830",
+      "scannerId": "CT-1",
+      "start": "2026-12-01T18:30:00-06:00",
+      "end": "2026-12-01T19:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-056",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-1-1202-0700",
+      "scannerId": "CT-1",
+      "start": "2026-12-02T07:00:00-06:00",
+      "end": "2026-12-02T07:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-057",
+      "priority": "routine",
+      "exam": {
+        "name": "CT sinus",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-0700",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T07:00:00-06:00",
+      "end": "2026-12-01T07:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-058",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-0730",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T07:30:00-06:00",
+      "end": "2026-12-01T08:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-059",
+      "priority": "routine",
+      "exam": {
+        "name": "CT lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-0800",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T08:00:00-06:00",
+      "end": "2026-12-01T08:30:00-06:00",
+      "status": "scheduled",
+      "kind": "service",
+      "priority": "routine"
+    },
+    {
+      "id": "CT-2-1201-0845",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T08:45:00-06:00",
+      "end": "2026-12-01T09:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-060",
+      "priority": "routine",
+      "exam": {
+        "name": "CT abdomen and pelvis with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-2-1201-0930",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T09:30:00-06:00",
+      "end": "2026-12-01T10:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-061",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1000",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T10:00:00-06:00",
+      "end": "2026-12-01T10:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-062",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1045",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T10:45:00-06:00",
+      "end": "2026-12-01T11:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-063",
+      "priority": "routine",
+      "exam": {
+        "name": "CT chest with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-2-1201-1115",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T11:15:00-06:00",
+      "end": "2026-12-01T11:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-064",
+      "priority": "routine",
+      "exam": {
+        "name": "CT sinus",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1145",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T11:45:00-06:00",
+      "end": "2026-12-01T12:10:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-065",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1340",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T13:40:00-06:00",
+      "end": "2026-12-01T14:10:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-066",
+      "priority": "routine",
+      "exam": {
+        "name": "CT lumbar spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1410",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T14:10:00-06:00",
+      "end": "2026-12-01T14:40:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-067",
+      "priority": "routine",
+      "exam": {
+        "name": "CT abdomen and pelvis with contrast",
+        "contrast": true
+      }
+    },
+    {
+      "id": "CT-2-1201-1500",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T15:00:00-06:00",
+      "end": "2026-12-01T15:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-068",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1530",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T15:30:00-06:00",
+      "end": "2026-12-01T16:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-069",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT chest",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1615",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T16:15:00-06:00",
+      "end": "2026-12-01T16:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-070",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1700",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T17:00:00-06:00",
+      "end": "2026-12-01T17:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-071",
+      "priority": "routine",
+      "exam": {
+        "name": "CT head",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1745",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T17:45:00-06:00",
+      "end": "2026-12-01T18:15:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-072",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1201-1830",
+      "scannerId": "CT-2",
+      "start": "2026-12-01T18:30:00-06:00",
+      "end": "2026-12-01T19:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-073",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-2-1202-0700",
+      "scannerId": "CT-2",
+      "start": "2026-12-02T07:00:00-06:00",
+      "end": "2026-12-02T07:30:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-074",
+      "priority": "routine",
+      "exam": {
+        "name": "CT kidney stone",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-0710",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T07:10:00-06:00",
+      "end": "2026-12-01T07:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-075",
+      "priority": "stat",
+      "exam": {
+        "name": "CT abdomen and pelvis",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-0805",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T08:05:00-06:00",
+      "end": "2026-12-01T08:20:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-076",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT abdomen and pelvis",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-0930",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T09:30:00-06:00",
+      "end": "2026-12-01T09:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-077",
+      "priority": "stat",
+      "exam": {
+        "name": "CT cervical spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-1100",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T11:00:00-06:00",
+      "end": "2026-12-01T11:20:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-078",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT cervical spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-1245",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T12:45:00-06:00",
+      "end": "2026-12-01T13:00:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-079",
+      "priority": "stat",
+      "exam": {
+        "name": "CT head (stroke protocol)",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-1420",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T14:20:00-06:00",
+      "end": "2026-12-01T14:40:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-080",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT head (stroke protocol)",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-1610",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T16:10:00-06:00",
+      "end": "2026-12-01T16:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-081",
+      "priority": "stat",
+      "exam": {
+        "name": "CT cervical spine",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-1805",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T18:05:00-06:00",
+      "end": "2026-12-01T18:20:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-082",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT chest (PE protocol)",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-2030",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T20:30:00-06:00",
+      "end": "2026-12-01T20:45:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-083",
+      "priority": "stat",
+      "exam": {
+        "name": "CT head (stroke protocol)",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1201-2310",
+      "scannerId": "CT-ED",
+      "start": "2026-12-01T23:10:00-06:00",
+      "end": "2026-12-01T23:25:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-084",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT abdomen and pelvis",
+        "contrast": false
+      }
+    },
+    {
+      "id": "CT-ED-1202-0040",
+      "scannerId": "CT-ED",
+      "start": "2026-12-02T00:40:00-06:00",
+      "end": "2026-12-02T00:55:00-06:00",
+      "status": "scheduled",
+      "kind": "exam",
+      "patientId": "pt-085",
+      "priority": "urgent",
+      "exam": {
+        "name": "CT chest (PE protocol)",
+        "contrast": false
+      }
+    }
+  ],
+  "concerns": [
+    {
+      "id": "c-0001",
+      "submissionId": "sub-0001",
+      "slotId": "MR-1-1201-0930",
+      "patientId": "pt-004",
+      "source": "patient",
+      "language": "en",
+      "englishText": "I use a walker and can't get onto a high table by myself.",
+      "resolveBy": "2026-12-01T08:30:00-06:00",
+      "createdAt": "2026-11-30T16:20:00-06:00",
+      "rawText": "I use a walker and can't get onto a high table by myself.",
+      "category": "mobility_transfer",
+      "severity": "needs_action",
+      "ownerRole": "technologist",
+      "assignee": "Omar F.",
+      "status": "assigned",
+      "assignedAt": "2026-11-30T16:41:00-06:00",
+      "ai": {
+        "summary": "Uses a walker; needs help transferring to the scanner table.",
+        "suggestedActions": [
+          "Plan a two-person or lift-assisted transfer",
+          "Allow extra setup time"
+        ],
+        "redFlags": [],
+        "replyDraft": "Thank you for telling us. A technologist will plan help getting you onto the table.",
+        "source": "fallback"
+      }
+    },
+    {
+      "id": "c-0002",
+      "submissionId": "sub-0002",
+      "slotId": "CT-1-1201-1005",
+      "patientId": "pt-042",
+      "source": "patient",
+      "language": "en",
+      "englishText": "Last time I had contrast dye I got hives.",
+      "resolveBy": "2026-12-01T08:05:00-06:00",
+      "createdAt": "2026-11-30T11:40:00-06:00",
+      "rawText": "Last time I had contrast dye I got hives.",
+      "category": "contrast_allergy",
+      "severity": "blocker",
+      "ownerRole": "radiologist",
+      "assignee": "Ruth P.",
+      "status": "resolved",
+      "assignedAt": "2026-11-30T12:05:00-06:00",
+      "ai": {
+        "summary": "Reports hives after a previous contrast injection.",
+        "suggestedActions": [
+          "Radiologist to review prior reaction",
+          "Decide on premedication or non-contrast protocol"
+        ],
+        "redFlags": [
+          "prior contrast reaction"
+        ],
+        "replyDraft": "Thank you for telling us. A radiologist will review this before your scan, and a nurse will contact you.",
+        "source": "fallback"
+      },
+      "reply": {
+        "text": "Thank you for telling us. A radiologist reviewed this and a nurse will call you today with instructions.",
+        "approvedBy": "Ruth P.",
+        "at": "2026-11-30T15:05:00-06:00"
+      },
+      "resolution": {
+        "outcome": "plan_in_place",
+        "note": "Radiologist reviewed the prior reaction and recorded a premedication plan. Nurse called the patient with instructions.",
+        "extraSetupMin": 0,
+        "by": "Ruth P.",
+        "at": "2026-11-30T15:05:00-06:00"
+      }
+    },
+    {
+      "id": "c-0003",
+      "submissionId": "sub-0003",
+      "slotId": "MR-3-1201-0845",
+      "patientId": "pt-027",
+      "source": "patient",
+      "language": "en",
+      "englishText": "I get really nervous in tight spaces. Can someone talk me through it?",
+      "resolveBy": "2026-12-01T07:45:00-06:00",
+      "createdAt": "2026-12-01T05:50:00-06:00",
+      "rawText": "I get really nervous in tight spaces. Can someone talk me through it?",
+      "category": "claustrophobia_anxiety",
+      "severity": "needs_action",
+      "ownerRole": "nurse",
+      "status": "new",
+      "ai": {
+        "summary": "Anxious in tight spaces; asks for support during the scan.",
+        "suggestedActions": [
+          "Nurse to call and discuss comfort options",
+          "Offer music, eye mask or a support person"
+        ],
+        "redFlags": [],
+        "replyDraft": "Thank you for telling us. A nurse will reach out to talk about ways to make the scan easier.",
+        "source": "fallback"
+      }
+    },
+    {
+      "id": "c-0004",
+      "submissionId": "sub-0004",
+      "slotId": "MR-1-1201-1530",
+      "patientId": "pt-010",
+      "source": "patient",
+      "language": "en",
+      "englishText": "Where do I park and which entrance should I use?",
+      "resolveBy": "2026-12-01T15:15:00-06:00",
+      "createdAt": "2026-11-29T19:10:00-06:00",
+      "rawText": "Where do I park and which entrance should I use?",
+      "category": "logistics",
+      "severity": "info",
+      "ownerRole": "scheduler",
+      "assignee": "Kim L.",
+      "status": "resolved",
+      "assignedAt": "2026-11-30T08:30:00-06:00",
+      "ai": {
+        "summary": "Asks about parking and which entrance to use.",
+        "suggestedActions": [
+          "Send parking and entrance directions"
+        ],
+        "redFlags": [],
+        "replyDraft": "Thank you for asking. Our scheduling team will send you parking and entrance directions.",
+        "source": "fallback"
+      },
+      "reply": {
+        "text": "Park in the visitor garage on Level 2 and use the Imaging entrance next to the main lobby.",
+        "approvedBy": "Kim L.",
+        "at": "2026-11-30T09:15:00-06:00"
+      },
+      "resolution": {
+        "outcome": "info_given",
+        "note": "Directions sent.",
+        "extraSetupMin": 0,
+        "by": "Kim L.",
+        "at": "2026-11-30T09:15:00-06:00"
+      }
+    }
+  ],
+  "naps": [
+    {
+      "id": "nap-MR-1-1130-overnight",
+      "scannerId": "MR-1",
+      "lowPowerId": "standby",
+      "kind": "overnight",
+      "gapStart": "2026-11-30T19:00:00-06:00",
+      "nextSlotId": "MR-1-1201-0700",
+      "napStart": "2026-11-30T19:02:00-06:00",
+      "wakeStart": "2026-12-01T06:30:00-06:00",
+      "readyAt": "2026-12-01T06:45:00-06:00",
+      "projectedKwh": 57.333,
+      "confidence": "high",
+      "reasons": [
+        "overnight",
+        "deepest_saving"
+      ],
+      "status": "napping"
+    }
+  ],
+  "gapDecisions": [],
+  "standby": [
+    {
+      "patientId": "pt-priya",
+      "modality": "MR",
+      "examName": "MRI brain",
+      "durationMin": 25,
+      "noticeMin": 130,
+      "priority": "routine",
+      "waitingSince": "2026-11-20T09:00:00-06:00"
+    },
+    {
+      "patientId": "pt-sb-tomas",
+      "modality": "MR",
+      "examName": "MRI knee",
+      "durationMin": 30,
+      "needs": [
+        "wide-bore"
+      ],
+      "noticeMin": 60,
+      "priority": "routine",
+      "waitingSince": "2026-11-18T14:00:00-06:00"
+    },
+    {
+      "patientId": "pt-sb-grace",
+      "modality": "MR",
+      "examName": "MRI abdomen",
+      "durationMin": 60,
+      "noticeMin": 240,
+      "priority": "routine",
+      "waitingSince": "2026-11-19T11:30:00-06:00"
+    },
+    {
+      "patientId": "pt-sb-lena",
+      "modality": "MR",
+      "examName": "MRI shoulder",
+      "durationMin": 45,
+      "needs": [
+        "1.5T"
+      ],
+      "noticeMin": 90,
+      "priority": "routine",
+      "waitingSince": "2026-11-21T08:15:00-06:00"
+    },
+    {
+      "patientId": "pt-sb-ahmed",
+      "modality": "CT",
+      "examName": "CT chest",
+      "durationMin": 15,
+      "noticeMin": 45,
+      "priority": "routine",
+      "waitingSince": "2026-11-23T10:00:00-06:00"
+    },
+    {
+      "patientId": "pt-sb-rosa",
+      "modality": "CT",
+      "examName": "CT abdomen and pelvis",
+      "durationMin": 20,
+      "noticeMin": 90,
+      "priority": "urgent",
+      "waitingSince": "2026-11-25T16:45:00-06:00"
+    }
+  ],
+  "prepTips": [],
+  "assumptions": {},
+  "history": [
+    {
+      "date": "2026-11-24",
+      "slotsRescued": 2,
+      "resolvedBeforeArrivalPct": 59,
+      "medianMinToOwner": 48,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 64,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 10.15,
+          "missedKwh": 4.9
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 89.355,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 0.348,
+          "missedKwh": 21.755
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 2.28,
+          "missedKwh": 1.84
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "metal_foreign_body": 2,
+        "mobility_transfer": 2,
+        "implant_device": 4,
+        "pain_positioning": 4,
+        "claustrophobia_anxiety": 3,
+        "prep_instructions": 4,
+        "sedation_medication": 1,
+        "logistics": 2,
+        "contrast_allergy": 1,
+        "kidney_function": 1
+      },
+      "feedbackHelpfulPct": 79
+    },
+    {
+      "date": "2026-11-25",
+      "slotsRescued": 0,
+      "resolvedBeforeArrivalPct": 64,
+      "medianMinToOwner": 46,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 1.75,
+          "missedKwh": 57.333
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 99.997,
+          "missedKwh": 7.023
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 8.97,
+          "missedKwh": 86.825
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 25.935,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 27.772,
+          "missedKwh": 1.28
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "pregnancy_breastfeeding": 2,
+        "claustrophobia_anxiety": 4,
+        "prep_instructions": 6,
+        "contrast_allergy": 1,
+        "mobility_transfer": 4,
+        "pain_positioning": 2,
+        "other": 1,
+        "logistics": 2,
+        "implant_device": 1,
+        "kidney_function": 1
+      },
+      "feedbackHelpfulPct": 81
+    },
+    {
+      "date": "2026-11-26",
+      "slotsRescued": 0,
+      "resolvedBeforeArrivalPct": 71,
+      "medianMinToOwner": 43,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 59.5,
+          "missedKwh": 2.417
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 101.997,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 80.385,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 21.755,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 29.24,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "pain_positioning": 2,
+        "claustrophobia_anxiety": 6,
+        "prep_instructions": 5,
+        "pregnancy_breastfeeding": 2,
+        "logistics": 2,
+        "implant_device": 3,
+        "language_interpreter": 1,
+        "kidney_function": 1
+      },
+      "feedbackHelpfulPct": 79
+    },
+    {
+      "date": "2026-11-27",
+      "slotsRescued": 1,
+      "resolvedBeforeArrivalPct": 72,
+      "medianMinToOwner": 39,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 63.233,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 2.1,
+          "missedKwh": 98.897
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 83.375,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 2.882,
+          "missedKwh": 21.755
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 27.48,
+          "missedKwh": 1.8
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "pain_positioning": 3,
+        "language_interpreter": 1,
+        "prep_instructions": 3,
+        "logistics": 1,
+        "claustrophobia_anxiety": 3,
+        "implant_device": 1,
+        "contrast_allergy": 2,
+        "pregnancy_breastfeeding": 1,
+        "metal_foreign_body": 2
+      },
+      "feedbackHelpfulPct": 84
+    },
+    {
+      "date": "2026-11-28",
+      "slotsRescued": 0,
+      "resolvedBeforeArrivalPct": 78,
+      "medianMinToOwner": 29,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 5.983,
+          "missedKwh": 62.3
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 111.267,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 89.01,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 3.167,
+          "missedKwh": 22.642
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 27.48,
+          "missedKwh": 0.84
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "claustrophobia_anxiety": 2,
+        "logistics": 2,
+        "prep_instructions": 1,
+        "implant_device": 2
+      },
+      "feedbackHelpfulPct": 82
+    },
+    {
+      "date": "2026-11-29",
+      "slotsRescued": 1,
+      "resolvedBeforeArrivalPct": 82,
+      "medianMinToOwner": 26,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 65.25,
+          "missedKwh": 1.342
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 104.097,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 88.205,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 22.325,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 29.6,
+          "missedKwh": 1.08
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "claustrophobia_anxiety": 3,
+        "pain_positioning": 1,
+        "language_interpreter": 2,
+        "kidney_function": 1
+      },
+      "feedbackHelpfulPct": 86
+    },
+    {
+      "date": "2026-11-30",
+      "slotsRescued": 1,
+      "resolvedBeforeArrivalPct": 83,
+      "medianMinToOwner": 28,
+      "perScanner": [
+        {
+          "scannerId": "MR-1",
+          "realizedKwh": 60.717,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-2",
+          "realizedKwh": 107.797,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "MR-3",
+          "realizedKwh": 84.525,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-1",
+          "realizedKwh": 23.212,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-2",
+          "realizedKwh": 27.48,
+          "missedKwh": 0
+        },
+        {
+          "scannerId": "CT-ED",
+          "realizedKwh": 0,
+          "missedKwh": 0
+        }
+      ],
+      "concernsByCategory": {
+        "claustrophobia_anxiety": 4,
+        "metal_foreign_body": 2,
+        "pain_positioning": 5,
+        "logistics": 2,
+        "kidney_function": 1,
+        "mobility_transfer": 1,
+        "implant_device": 1,
+        "prep_instructions": 1,
+        "sedation_medication": 1,
+        "other": 1,
+        "language_interpreter": 2,
+        "contrast_allergy": 1
+      },
+      "feedbackHelpfulPct": 90
+    }
+  ],
+  "log": []
+}
