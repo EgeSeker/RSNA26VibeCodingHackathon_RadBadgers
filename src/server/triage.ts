@@ -2,7 +2,7 @@
  * The triage function the `concern.submit` reducer calls (see the intake flow at
  * the top of src/lib/actions.ts).
  *
- * INTEGRATOR: when workstream B's src/ai/fallback.ts lands, replace the stub with
+ * Switched to workstream B's src/ai/fallback.ts (was the stub in fallback-stub.ts), per
  * a one-line change:
  *   export { fallbackTriage as triage } from '@/ai/fallback';
  * and keep `safeTriage` below as the guard.
@@ -12,9 +12,10 @@ import {
 } from '@/lib/actions';
 import { aiConfig } from '@/lib/config';
 import type { AppState } from '@/lib/types';
-import { fallbackTriageStub } from './fallback-stub';
+import { fallbackTriage } from '@/ai/fallback';
 
-export const triage: TriageFn = fallbackTriageStub;
+/** Workstream B's deterministic fallback (src/ai/fallback.ts), guarded by `safeTriage`. */
+export const triage: TriageFn = fallbackTriage;
 
 /** Used when a triage function throws or returns something invalid (rule 11): route to the nurse. */
 const LAST_RESORT: TriageResult = {
