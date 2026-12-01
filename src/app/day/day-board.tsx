@@ -113,8 +113,12 @@ function LaneRow({ lane, state }: { lane: Lane; state: AppState }) {
           {lane.naps.filter((n) => n.nap.status !== 'completed' && n.nap.status !== 'woken_early').map((n) => (
             <span
               key={n.nap.id}
-              className="absolute -top-0.5 flex -translate-x-full items-center gap-1 whitespace-nowrap pr-1 text-sm font-medium text-indigo-900 tabular-nums"
-              style={{ left: `${n.readyLeft}%` }}
+              className={cn(
+                'absolute -top-0.5 flex items-center gap-1 whitespace-nowrap px-1 text-sm font-medium text-indigo-900 tabular-nums',
+                // Near the left edge the label would spill into the scanner column: start it at the nap instead.
+                n.readyLeft >= 12 && '-translate-x-full',
+              )}
+              style={{ left: `${n.readyLeft >= 12 ? n.readyLeft : n.left}%` }}
             >
               <Sunrise className="size-3.5" aria-hidden /> {n.readyLabel}
             </span>
@@ -223,6 +227,7 @@ function SummaryCards({ state }: { state: AppState }) {
       <section aria-label="Resting now" className="rounded-xl border-2 border-indigo-300 bg-background px-4 py-2.5">
         <h2 className="flex items-baseline gap-2 text-base font-semibold">
           Resting now <span className="text-2xl tabular-nums">{resting.length}</span>
+          {resting.length > 3 && <span className="ml-auto text-sm font-normal text-muted-foreground">+ {resting.length - 3} more below</span>}
         </h2>
         {resting.length ? (
           <ul className="mt-1 flex flex-col gap-1">
