@@ -63,4 +63,8 @@ Every change goes through `dispatch`: reducers, then the engine, then a new vers
 - An exam with an open blocker never starts.
 - `/api/actions` rejects server-only actions (403), invalid input (400) and floods (429).
 
+## FHIR export (nothing to do for screens)
+
+`/api/fhir` serves the same state as read-only FHIR R4 JSON: concerns as `Task`, slots as `Appointment`, scanners as `Device`, plus `Patient` (name and language only, never the link token). It reads state and dispatches nothing, so new fields you add to state do not appear there until someone maps them in `src/server/fhir/map.ts`. Start at `GET /api/fhir/metadata`.
+
 Questions about the core: ask Ege, or read `docs/DECISIONS.md` (every choice is logged there).

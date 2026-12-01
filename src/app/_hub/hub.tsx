@@ -177,8 +177,12 @@ export function Hub({ present }: { present: boolean }) {
 
       {state ? <LiveSummary state={state} present={present} /> : <Skeleton className="h-16 w-full" />}
 
-      <footer className="text-sm text-muted-foreground">
-        Lakeside Imaging is fictional. All names and data are synthetic. ScanReady records decisions; it never controls a scanner.
+      <footer className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-muted-foreground">
+        <span>Lakeside Imaging is fictional. All names and data are synthetic. {APP_NAME} records decisions; it never controls a scanner.</span>
+        {/* A plain link in a new tab: it opens JSON from a route handler, not a page. */}
+        <a href="/api/fhir/metadata" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+          Read-only FHIR R4 export
+        </a>
       </footer>
     </main>
   );

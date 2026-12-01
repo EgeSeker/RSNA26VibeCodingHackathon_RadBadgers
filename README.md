@@ -65,6 +65,19 @@ Browser (role views) ──poll 1 s──▶ GET /api/state?v=N
 
 Next.js (App Router), TypeScript, Tailwind, shadcn/ui, Recharts, zod, Vitest. A single Node process holds state in memory; there is no database and no login. The scheduling engine in `src/engine/` is pure TypeScript with golden unit tests.
 
+## FHIR R4 export (read-only)
+
+The same state is served as FHIR R4 (4.0.1) JSON under `/api/fhir`, so an integration engineer can see how the data would reach a RIS or EHR:
+
+| FHIR | From | Notes |
+|---|---|---|
+| `Task` | a patient concern | `for` the Patient, `focus` the Appointment, due date (`restriction.period.end`) = resolve-by, owner role in `performerType` |
+| `Appointment` | a scanner slot (exam, QA or service) | participants are the Patient and the scanner Device; a backfilled slot points to the slot it fills |
+| `Device` | a scanner | DICOM modality code, field strength, simulated power state |
+| `Patient` | a patient | display name and language only |
+
+Try `GET /api/fhir/metadata`, `/api/fhir/Task?code=implant_device`, `/api/fhir/Appointment?actor=Device/MR-2&date=2026-12-01` or `/api/fhir/Device/MR-2`. Read and search only; writes return 405. Every resource carries the HL7 test-data security label (`HTEST`).
+
 ## Where AI is used, and how it is fenced
 
 | Job | What it does | Fallback |
@@ -106,7 +119,7 @@ Published energy-cost savings from low-power strategies are modest: roughly $900
 
 ## Limits
 
-- Simulation only: no RIS, EHR, PACS, HL7, DICOM or scanner integration.
+- Simulation only: no live RIS, EHR, PACS, HL7 messaging, DICOM or scanner integration. The FHIR export is read-only and serves the simulated data.
 - The concern routing table is a starting point, not clinical policy.
 - Wake times and power draw vary by vendor and site and need metering before real savings can be quoted.
 - No authentication; not for use with real patient data.
