@@ -22,6 +22,7 @@ Pure TypeScript. State in, numbers out. Every figure on screen must come from he
 4. Capture rate per scanner = realized ÷ (realized + missed), excluding exempt declines (`patient_care`, `add_on_expected`, `qa_or_service`). CT-ED shown as "always ready — exempt".
 5. Slots rescued (backfilled slots) and scanner-minutes recovered. No dollar value unless `SLOT_VALUE_USD` is set from a source.
 6. Resolved before arrival and median time to owner (submit → `Concern.assignedAt`).
+   *(Shambavi, Dec 1: the board sets `assignedAt` on Take it / Start, records `resolution.at`, and the patient page dispatches `concern.feedback` after the visit, so today's feedback is in state too.)*
 7. **Patient delays caused by PowerNap**: must be 0, and shown.
 8. `savedSoFarKwh(nap, scanner, now, assumptions)` for the live counter on Juhi's tech console while a nap is running.
 9. Unit tests: use the T1 and T2 numbers ($1.36 and $1.17, 4.12 and 3.56 kg) as checks. Fixtures: `src/lib/fixtures.ts`. Read assumptions with `resolveAssumptions(state.assumptions)` from `src/lib/config.ts`.
@@ -64,6 +65,18 @@ Done when: tests pass and nothing in `/impact` is hardcoded.
 - [ ] **Video** (2:30–3:00, confirm the limit at kickoff): script following the §15 beats, with the Marcus demo as the lead. Record Tuesday evening from autoplay at 1280×720. Re-record Wednesday only if needed.
 - [ ] Update `docs/PITCH.md` so it matches what actually got built.
 - [ ] Submission checklist: video, repo link, optional live demo, category Workflow & Productivity. Submit by 11:30 AM CT Wednesday.
+
+## Marcus rehearsal (demo check, from Shambavi)
+
+Run after `shambavi/headsup` is merged, and again before recording the video.
+
+1. `npm run demo`. On the hub pick scenario **None**, then press **Reset day**. Jump to 11:05 AM.
+2. Two windows side by side, not two tabs (a page in a hidden tab stops updating): the patient at phone width on `/p/r3x8p2wd`, and staff on `/board?role=nurse`.
+3. Patient: write "I panicked in my last MRI." and send. Expected: **Received**, "A nurse will look at it."
+4. Board: **Take it** on Marcus's card. Patient: **Nurse reviewing**.
+5. Board: open the card, click **Approve and send**, pick **Plan in place** and **+10 min**, then click **Resolve**. The card shows `+10 min setup`. Patient: **Plan ready** with Dana K.'s reply.
+6. `/day` (or `/api/state` → `nap-MR-2-slot-marcus`): wake 1:35 → **1:25 PM**, ready 1:55 → **1:45 PM**, about **9.0 kWh**.
+7. Then **Reset day** with **A day at Lakeside**, **Autoplay**, 300×: the same three steps play on Marcus's phone with no clicks.
 
 ## Done means
 

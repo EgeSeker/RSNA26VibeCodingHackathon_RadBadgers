@@ -5,11 +5,13 @@ Workstream B. Spec: `CLAUDE.md` §4, §8, §10. Start each session with: `Read C
 **You own:** `src/app/p`, `src/app/board`, `src/ai/triage.ts`, `src/ai/fallback.ts`, `src/engine/readiness.ts` (and its tests).
 **Build against:** `src/lib/types.ts`, `src/lib/actions.ts`, `data/seed.json`, `AI_PROVIDER=mock`. You do not need Ege's store to design and style screens; read the seed JSON directly until `/api/state` is up.
 
+> **Status (Dec 1):** Steps 1–5 are done and verified on `shambavi/headsup` (PR to `main`). Steps 6 (live AI triage) and 7 are next.
+
 ## Step 0 — Setup (Mon, 30 min)
 
-- [ ] Clone the repo, create a branch `shambavi/headsup`, run `npm install` and `npm run dev` once the scaffold lands.
-- [ ] Read `CLAUDE.md` §1, §3 (rules 4–6, 15), §4, §8 and §10.
-- [ ] copy `CLAUDE.md` to `AGENTS.md` locally if using Copilot.
+- [x] Clone the repo, create a branch `shambavi/headsup`, run `npm install` and `npm run dev` once the scaffold lands.
+- [x] Read `CLAUDE.md` §1, §3 (rules 4–6, 15), §4, §8 and §10.
+- [x] copy `CLAUDE.md` to `AGENTS.md` locally if using Copilot.
 
 ## Step 1 — Patient intake `/p/[token]` (Mon, P0-2)
 
@@ -26,12 +28,12 @@ Done when: submitting from a phone-width browser creates a concern in state.
 
 ## Step 2 — Status tracker (Mon, P0-2)
 
-- [ ] Steps: **Received → Nurse reviewing → Plan ready** (derived from concern status and `ownerRole`; swap "Nurse" for the real owner role).
-- [ ] Show the staff reply once approved, and the owner's role in plain words ("A nurse is reviewing your question").
-- [ ] Marcus must show this exact three-step path in the demo.
-- [ ] Icon plus label plus color for each step. Never color alone.
-- [ ] One-tap feedback after the visit (`concern.feedback`).
-- [ ] "Good to know before your scan" block that lists adopted prep tips (from `prepTips`).
+- [x] Steps: **Received → Nurse reviewing → Plan ready** (derived from concern status and `ownerRole`; swap "Nurse" for the real owner role).
+- [x] Show the staff reply once approved, and the owner's role in plain words ("A nurse is reviewing your question").
+- [x] Marcus must show this exact three-step path in the demo.
+- [x] Icon plus label plus color for each step. Never color alone.
+- [x] One-tap feedback after the visit (`concern.feedback`).
+- [x] "Good to know before your scan" block that lists adopted prep tips (from `prepTips`).
 
 ## Step 3 — Fallback triage (Mon, P0-3)
 
@@ -75,7 +77,7 @@ Done when: the Marcus flow works by hand: submit, assign to nurse, resolve with 
 
 ## Step 7 — Extras
 
-- [ ] Blocked-slot hatching data for L5 (P1-12).
+- [x] Blocked-slot hatching data for L5 (P1-12).
 - [ ] Tidy empty and loading states.
 
 ## Done means

@@ -1,15 +1,27 @@
 /**
- * Minimal deterministic triage (a `TriageFn`) so the core works before
- * workstream B's src/ai/fallback.ts exists. EN/ES keyword classifier plus the
- * CLAUDE.md §8.2 routing table and a template reply.
+ * Deterministic fallback triage (CLAUDE.md §8.2, §10). Workstream B.
+ *
+ * `fallbackTriage` is a `TriageFn` (src/lib/actions.ts): pure, no I/O, no clock,
+ * same output for the same input. The `concern.submit` reducer calls it through
+ * `safeTriage` in src/server/triage.ts, so the demo works offline (rule 11).
  *
  * It sorts and routes only. It never clears a safety question (rule 5), and the
- * reply never gives advice or promises clearance (rule 6).
+ * patient reply never diagnoses, advises or promises clearance (rule 6). Resolve-by
+ * is not computed here: the reducer uses `resolveByFor` in src/lib/rules.ts.
+ *
+ * Steps: normalize the text → EN/ES keyword match per category (plus any chips) →
+ * §8.2 routing with the exam context (MR, contrast) → summaries, actions and red
+ * flags from templates → a template reply in the patient's language that names
+ * who follows up. One message can produce several concerns (Elena: pacemaker plus
+ * interpreter).
  */
 import type { TriageConcern, TriageFn, TriageInput, TriageResult } from '@/lib/actions';
 import {
   CONCERN_CATEGORIES, type ConcernCategory, type ConcernSeverity, type Role,
 } from '@/lib/types';
+
+export type UiLang = 'en' | 'es';
+export const uiLang = (language: string | undefined): UiLang => (language === 'es' ? 'es' : 'en');
 
 // ── Text normalization ──────────────────────────────────────────────────────
 
@@ -18,76 +30,90 @@ export function normalize(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’`]/g, '');
 }
 
-/** Keyword matches at a word start, so 'eat' does not match 'great'. Keywords are normalized. */
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Keyword match at a word start, so 'eat' does not match 'great'. Keywords are normalized. */
 function hasAny(norm: string, keywords: readonly string[]): boolean {
-  return keywords.some((k) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(norm));
+  return keywords.some((k) => new RegExp(`(^|[^a-z0-9])${escapeRe(k)}`).test(norm));
 }
 
-// ── Keywords (EN + ES, normalized) ─────────────────────────────────────────
+// ── Keywords (EN + ES, normalized, matched at word starts) ──────────────────
 
-const KEYWORDS: Record<Exclude<ConcernCategory, 'other'>, readonly string[]> = {
+export const KEYWORDS: Record<Exclude<ConcernCategory, 'other'>, readonly string[]> = {
   implant_device: [
-    'pacemaker', 'marcapaso', 'implant', 'defibrillator', 'desfibrilador', 'stent', 'cochlear', 'coclear',
-    'neurostimulator', 'neuroestimulador', 'insulin pump', 'bomba de insulina', 'icd',
+    'pacemaker', 'pace maker', 'marcapaso', 'implant', 'defibrillator', 'desfibrilador', 'stent', 'cochlear',
+    'coclear', 'neurostimulator', 'neuroestimulador', 'insulin pump', 'bomba de insulina', 'icd', 'aneurysm clip',
+    'clip de aneurisma', 'shunt', 'valvula',
   ],
   metal_foreign_body: [
     'metal', 'shrapnel', 'metralla', 'bullet', 'bala', 'welder', 'welding', 'soldador', 'piercing', 'esquirla',
+    'screws', 'tornillo', 'plate in', 'placa',
   ],
   pregnancy_breastfeeding: [
-    'pregnan', 'embarazada', 'embarazo', 'breastfeed', 'breast feed', 'amamant', 'lactancia', 'lactando',
+    'pregnan', 'embarazada', 'embarazo', 'breastfeed', 'breast feed', 'nursing my baby', 'amamant', 'lactancia',
+    'lactando',
   ],
   contrast_allergy: [
     'allerg', 'hives', 'alergi', 'urticaria', 'ronchas', 'contrast reaction', 'reaction to contrast', 'reaction to dye',
+    'reaccion al contraste',
   ],
-  kidney_function: ['kidney', 'renal', 'dialysis', 'rinon', 'dialisis'],
+  kidney_function: ['kidney', 'renal', 'dialysis', 'rinon', 'rinones', 'dialisis'],
   sedation_medication: [
     'sedat', 'sedac', 'sedant', 'medication', 'medicine', 'valium', 'lorazepam', 'medicamento', 'medicina', 'pastilla',
+    'calmante',
   ],
   claustrophobia_anxiety: [
-    'panic', 'nervous', 'claustrophob', 'anxious', 'anxiety', 'scared', 'afraid', 'panico', 'nervios', 'ansiedad',
-    'miedo', 'claustrofob',
+    'panic', 'nervous', 'claustrophob', 'anxious', 'anxiety', 'scared', 'afraid', 'freak out', 'freaked out',
+    'small space', 'tight space', 'enclosed', 'panico', 'nervios', 'nerviosa', 'nervioso', 'ansiedad', 'miedo',
+    'claustrofob', 'espacios cerrados', 'lugares cerrados',
   ],
   pain_positioning: [
-    'pain', 'hurt', 'lie flat', 'lie still', 'lying', 'dolor', 'duele', 'acostar',
+    'pain', 'hurt', 'lie flat', 'lie still', 'lying', 'back problem', 'dolor', 'duele', 'acostar', 'quieto', 'quieta',
   ],
   mobility_transfer: [
-    'wheelchair', 'walker', 'cane', 'cant walk', 'cannot walk', 'transfer', 'silla de ruedas', 'andador', 'baston',
-    'no puedo caminar',
+    'wheelchair', 'walker', 'cane', 'cant walk', 'cannot walk', 'transfer', 'help moving', 'silla de ruedas',
+    'andador', 'baston', 'no puedo caminar', 'ayuda para moverme',
   ],
   language_interpreter: [
     'interpreter', 'interprete', 'translator', 'traductor', 'sign language', 'lengua de senas', 'idioma',
+    'no hablo ingles', 'dont speak english',
   ],
   prep_instructions: [
     'fast', 'eat', 'drink', 'prepar', 'prep', 'instruction', 'ayuno', 'ayunar', 'comer', 'beber', 'instruccion',
   ],
   logistics: [
     'parking', 'park', 'estacionamiento', 'estacionar', 'directions', 'entrance', 'entrada', 'ride', 'transport',
-    'transporte', 'reschedule', 'cambiar la cita',
+    'transporte', 'reschedule', 'cambiar la cita', 'running late', 'llegar tarde',
   ],
 };
 
-const EMERGENCY_KEYWORDS = [
-  'chest pain', 'cant breathe', 'cannot breathe', 'can not breathe', 'dolor de pecho', 'no puedo respirar',
-  'suicid', 'kill myself', 'matarme',
+export const EMERGENCY_KEYWORDS = [
+  'chest pain', 'cant breathe', 'cannot breathe', 'can not breathe', 'trouble breathing', 'dolor de pecho',
+  'no puedo respirar', 'suicid', 'kill myself', 'matarme', 'quitarme la vida', 'stroke', 'derrame cerebral',
 ] as const;
+
+/** Signals that an implant needs a radiologist too (§8.2: "then radiologist if conditional or unknown"). */
+const IMPLANT_UNSURE = ['conditional', 'condicional', 'unknown', 'not sure', 'dont know', 'no se', 'desconocido'];
 
 /** Common Spanish words, to tell the text's language apart from the UI language. */
 const SPANISH_HINTS = [
   'tengo', 'necesito', 'estoy', 'que', 'por favor', 'gracias', 'el', 'la', 'los', 'las', 'mi', 'una', 'desde', 'pero',
+  'soy', 'tuve', 'puedo',
 ] as const;
 
 // ── Routing table (CLAUDE.md §8.2) ──────────────────────────────────────────
 
-interface Route { ownerRole: Role; severity: ConcernSeverity; extraSetupMinEstimate: TriageConcern['extraSetupMinEstimate'] }
+export interface Route { ownerRole: Role; severity: ConcernSeverity; extraSetupMinEstimate: TriageConcern['extraSetupMinEstimate'] }
 
-function routeFor(category: ConcernCategory, input: TriageInput): Route {
-  const mr = input.modality === 'MR';
-  const contrast = input.exam.contrast;
+/** §8.2 defaults with the exam context applied. Exported for the tests and the board. */
+export function routeFor(category: ConcernCategory, ctx: Pick<TriageInput, 'modality' | 'exam'>): Route {
+  const mr = ctx.modality === 'MR';
+  const contrast = ctx.exam.contrast;
   switch (category) {
     case 'implant_device': return { ownerRole: 'technologist', severity: mr ? 'blocker' : 'needs_action', extraSetupMinEstimate: 0 };
     case 'metal_foreign_body': return { ownerRole: 'technologist', severity: mr ? 'blocker' : 'needs_action', extraSetupMinEstimate: 0 };
     case 'pregnancy_breastfeeding': return { ownerRole: 'radiologist', severity: 'blocker', extraSetupMinEstimate: 0 };
-    case 'contrast_allergy': return { ownerRole: 'radiologist', severity: contrast ? 'blocker' : 'info', extraSetupMinEstimate: 0 };
+    case 'contrast_allergy': return { ownerRole: 'radiologist', severity: contrast ? 'blocker' : 'info', extraSetupMinEstimate: contrast ? 5 : 0 };
     case 'kidney_function': return { ownerRole: 'nurse', severity: contrast ? 'needs_action' : 'info', extraSetupMinEstimate: 0 };
     case 'sedation_medication': return { ownerRole: 'nurse', severity: 'needs_action', extraSetupMinEstimate: 10 };
     case 'claustrophobia_anxiety': return { ownerRole: 'nurse', severity: 'needs_action', extraSetupMinEstimate: 10 };
@@ -100,6 +126,7 @@ function routeFor(category: ConcernCategory, input: TriageInput): Route {
   }
 }
 
+/** Staff-facing summaries (English, ≤ 140 chars). Sort and route only; never a clearance. */
 const SUMMARY: Record<ConcernCategory, string> = {
   implant_device: 'Reports an implant or device; MR safety status needs checking.',
   metal_foreign_body: 'Reports possible metal in the body; needs screening.',
@@ -132,16 +159,10 @@ const ACTIONS: Record<ConcernCategory, string[]> = {
   other: ['Nurse to review and route'],
 };
 
-const RED_FLAGS: Partial<Record<ConcernCategory, string>> = {
-  implant_device: 'implanted device',
-  metal_foreign_body: 'possible metal in body',
-  pregnancy_breastfeeding: 'possible pregnancy',
-};
+// ── Patient-facing words (plain language, EN + ES) ──────────────────────────
 
-// ── Patient-facing text (plain language, no advice, no clearance) ───────────
-
-/** Chip labels in English and Spanish. Also used as rawText when the patient only taps chips. */
-export const CHIP_LABELS: Record<'en' | 'es', Record<ConcernCategory, string>> = {
+/** Chip labels in English and Spanish. Used on the patient page and as rawText for chip-only messages. */
+export const CHIP_LABELS: Record<UiLang, Record<ConcernCategory, string>> = {
   en: {
     implant_device: 'Implant or device', metal_foreign_body: 'Metal in my body',
     pregnancy_breastfeeding: 'Pregnant or breastfeeding', contrast_allergy: 'Allergy to contrast dye',
@@ -161,23 +182,25 @@ export const CHIP_LABELS: Record<'en' | 'es', Record<ConcernCategory, string>> =
 };
 
 export function chipLabels(chips: readonly ConcernCategory[], language: string): string {
-  const lang = language === 'es' ? 'es' : 'en';
+  const lang = uiLang(language);
   return chips.map((c) => CHIP_LABELS[lang][c]).join(', ');
 }
 
-const ROLE_NAME = {
+/** "a nurse", "una enfermera" … for sentences that name who follows up. */
+export const ROLE_PHRASE: Record<UiLang, Record<Role, string>> = {
   en: { nurse: 'a nurse', technologist: 'a technologist', radiologist: 'a radiologist', scheduler: 'our scheduling team' },
   es: { nurse: 'una enfermera', technologist: 'un tecnólogo', radiologist: 'un radiólogo', scheduler: 'el equipo de citas' },
-} as const;
+};
 
 function joinNames(names: string[], and: string): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
 }
 
-function replyFor(lang: 'en' | 'es', roles: Role[], emergency: boolean): string {
+/** Template reply: thanks, who follows up, nothing else (≤ 60 words, no advice, no clearance). */
+export function replyFor(lang: UiLang, roles: readonly Role[], emergency: boolean): string {
   const unique = [...new Set(roles)];
-  const names = joinNames(unique.map((r) => ROLE_NAME[lang][r]), lang === 'es' ? 'y' : 'and');
+  const names = joinNames(unique.map((r) => ROLE_PHRASE[lang][r]), lang === 'es' ? 'y' : 'and');
   const cap = names.charAt(0).toUpperCase() + names.slice(1);
   if (lang === 'es') {
     const [review, contact] = unique.length > 1 ? ['revisarán', 'se comunicarán'] : ['revisará', 'se comunicará'];
@@ -191,7 +214,7 @@ function replyFor(lang: 'en' | 'es', roles: Role[], emergency: boolean): string 
 // ── Classifier ──────────────────────────────────────────────────────────────
 
 /** Spanish if it has Spanish letters or at least two common Spanish words; else the UI language decides. */
-function detectLanguage(text: string, uiLanguage: string): string {
+export function detectLanguage(text: string, uiLanguage: string): string {
   if (!text.trim()) return uiLanguage;
   if (/[ñáéíóú¿¡]/i.test(text)) return 'es';
   const norm = normalize(text);
@@ -199,38 +222,53 @@ function detectLanguage(text: string, uiLanguage: string): string {
   return hits >= 2 ? 'es' : uiLanguage;
 }
 
-export const fallbackTriageStub: TriageFn = (input: TriageInput): TriageResult => {
-  const norm = normalize(input.text);
-  const found = new Set<ConcernCategory>(input.chips);
+/** Categories found in the text and chips, in CONCERN_CATEGORIES order (stable output). */
+export function classify(text: string, chips: readonly ConcernCategory[]): ConcernCategory[] {
+  const norm = normalize(text);
+  const found = new Set<ConcernCategory>(chips);
   for (const [cat, words] of Object.entries(KEYWORDS) as [ConcernCategory, readonly string[]][]) {
     if (hasAny(norm, words)) found.add(cat);
   }
   if (found.size === 0) found.add('other');
+  // "Something else" plus a real topic: the real topic is enough.
+  if (found.size > 1) found.delete('other');
+  return CONCERN_CATEGORIES.filter((c) => found.has(c));
+}
 
+export const fallbackTriage: TriageFn = (input: TriageInput): TriageResult => {
+  const norm = normalize(input.text);
+  const categories = classify(input.text, input.chips);
   const emergency = hasAny(norm, EMERGENCY_KEYWORDS);
   const language = detectLanguage(input.text, input.language);
-  const replyLang = language === 'es' ? 'es' : 'en';
+  const mr = input.modality === 'MR';
 
-  // Keep the order of CONCERN_CATEGORIES so results are stable.
-  const concerns: TriageConcern[] = CONCERN_CATEGORIES.filter((c) => found.has(c)).map((category) => {
+  const concerns: TriageConcern[] = categories.map((category) => {
     const route = routeFor(category, input);
+    const actions = [...ACTIONS[category]];
     const redFlags: string[] = [];
-    const flag = RED_FLAGS[category];
-    if (flag && (category !== 'implant_device' && category !== 'metal_foreign_body' || input.modality === 'MR')) redFlags.push(flag);
+    if (category === 'implant_device' && mr) redFlags.push('implanted device');
+    if (category === 'implant_device' && hasAny(norm, IMPLANT_UNSURE)) {
+      redFlags.push('device may be MR-conditional or unknown');
+      actions.push('Radiologist to review before the scan');
+    }
+    if (category === 'metal_foreign_body' && mr) redFlags.push('possible metal in body');
+    if (category === 'pregnancy_breastfeeding') redFlags.push('possible pregnancy');
     if (category === 'contrast_allergy' && input.exam.contrast) redFlags.push('prior reaction with a contrast exam');
     if (emergency) redFlags.push('possible emergency');
     return {
       category, ...route,
-      summary: SUMMARY[category], suggestedActions: ACTIONS[category].slice(0, 4), redFlags,
+      summary: SUMMARY[category], suggestedActions: [...new Set(actions)].slice(0, 4), redFlags,
     };
   });
 
   const text = input.text.trim() || chipLabels(input.chips, input.language);
+  const topics = categories.map((c) => CHIP_LABELS.en[c].toLowerCase()).join('; ');
   return {
     language,
-    englishText: language === 'en' ? text : `[${language}, not translated by offline rules] ${text}`,
+    // Offline rules do not translate. Staff see the original plus the topics found in English.
+    englishText: language === 'en' ? text : `[${language}, not translated by offline rules; topics: ${topics}] ${text}`,
     emergency,
     concerns,
-    patientReply: replyFor(replyLang, emergency ? ['nurse'] : concerns.map((c) => c.ownerRole), emergency),
+    patientReply: replyFor(uiLang(language), emergency ? ['nurse'] : concerns.map((c) => c.ownerRole), emergency),
   };
 };

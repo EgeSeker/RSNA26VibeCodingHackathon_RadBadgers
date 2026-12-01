@@ -11,8 +11,8 @@ import {
 import { conflict, notFound } from '../errors';
 import { isBusy } from '../gap-helpers';
 import { nextSeqId } from '../ids';
+import { chipLabels } from '@/ai/fallback';
 import { safeTriage } from '../triage';
-import { chipLabels } from '../fallback-stub';
 import { freeSlot } from './slots';
 import { updateById, type Reducer } from './types';
 

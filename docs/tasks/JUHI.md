@@ -17,6 +17,7 @@ Workstream C (screens). Spec: `CLAUDE.md` §4, §7.6, §13. Start each session w
 ## Step 1 — Shared components (Mon)
 
 - [ ] Global Header: app name from `NEXT_PUBLIC_APP_NAME`, role switcher (no login), sim clock, `Simulated data` badge.
+  *(Shambavi, Dec 1: `/board` has its own header for now, in `src/app/board/board-view.tsx`. Tell Shambavi when the shared Header exists and she will switch to it. The board keeps its acting role in local state.)*
 - [ ] `ReadinessBadge`: ready (check, green), attention (alert, amber), blocked (stop, red), no response (question mark, gray). Icon plus label plus color.
 - [ ] `NapCard` (below).
 
@@ -43,9 +44,11 @@ Done when: the card shows T1, then updates to T2 when the fixture changes, and t
 ## Step 3 — Day board `/day` (Mon to Tue, P0-6)
 
 1. One lane per scanner; slots as bars colored by readiness (use Shambavi's `readiness.ts` once it lands, a stub until then).
+   *(Shambavi, Dec 1: landed on `shambavi/headsup`. `import { readinessBySlot, blockedSlotHint, READINESS_LABEL } from '@/engine/readiness'`. `readinessBySlot(state, state.clock.now)` gives `{ [slotId]: 'ready' | 'attention' | 'blocked' | 'overdue' | 'no_response' }`. For item 3, `blockedSlotHint(slot, state.concerns)` gives `{ gapMin, clearBy }` → "becomes a {gapMin}-min gap if not cleared by {fmtTime(clearBy)}".)*
 2. Gaps visible, naps in indigo with a moon icon, wake markers, a now-line.
 3. Blocked slots hatched (L5): "becomes a 45-min gap if not cleared by 8:30 AM". This is a prompt to resolve early, never a nap plan.
 4. The lunch nap on MR-2 must visibly shift from ready 1:55 PM to 1:45 PM when the plan is added (L2).
+   *(Shambavi, Dec 1: the data side is verified: `nap-MR-2-slot-marcus` goes from wake 1:35 / ready 1:55 / 10.46 kWh to wake 1:25 / ready 1:45 / 9.03 kWh with reason `extra_setup_10`. Still to check: that `/day` draws the shift. Steps are in Hongkun's "Marcus rehearsal".)*
 5. Read-only first (M0), then live from `/api/state`.
 6. Readable at 1280×720 with no scrolling.
 
