@@ -66,6 +66,7 @@ Do these in this order. Each is independent; stop wherever time runs out.
 ## Hand-off from Shambavi (Dec 1)
 
 - [ ] Review and merge `shambavi/headsup` (HeadsUp pages, `src/ai/fallback.ts`, `src/engine/readiness.ts`). The only core file it touches is the documented one-line triage switch in `src/server/triage.ts`.
+- [ ] `npm run bake-ai` (your `scripts/bake-ai.ts`): live AI triage now caches by `cacheKey('triage', input)` from `src/ai/cache.ts`, and `cacheEntries()` returns everything cached. Writing those entries for Elena's and Marcus's scripted inputs to `data/ai-cache.json` makes the demo show `AI` results offline with AI_PROVIDER=mock. Easiest route: run the scenario on a server with AI_PROVIDER=anthropic, then dump `cacheEntries()`.
 - [ ] `src/server/reducers/concerns.ts` still imports `chipLabels` from `../fallback-stub`. Switch it to `@/ai/fallback` (same labels). Then `fallback-stub.ts` and its test can be deleted.
 
 ## Rules to keep in mind

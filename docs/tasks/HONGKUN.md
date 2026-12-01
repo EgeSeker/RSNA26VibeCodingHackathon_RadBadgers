@@ -47,6 +47,8 @@ Done when: tests pass and nothing in `/impact` is hardcoded.
 
 ## Step 4 — AI text (Tue afternoon, P1-13)
 
+*(Shambavi, Dec 1: `src/ai/provider.ts` exists. `structuredCall({ job, model: aiConfig().modelSmart, system, user, schema })` returns your zod-typed object or null (10 s timeout, one retry, no network when AI_PROVIDER=mock). `src/ai/cache.ts` has `cacheKey` / `cacheGet` / `cacheSet`. See `src/ai/triage.ts` for the pattern.)*
+
 - [ ] `src/ai/brief.ts` (day brief, five plain lines, may veto or make a nap shallower, never add or deepen) and `src/ai/summary.ts` (Care / Cost / Carbon paragraphs plus 3 actions).
 - [ ] **Number grounding:** extract every number from the text and check it exists in the input JSON after the same rounding. If any number is missing, discard and use the template.
 - [ ] Template fallbacks first, so it works with `AI_PROVIDER=mock`. Cache results.
