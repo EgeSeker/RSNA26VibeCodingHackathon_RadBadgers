@@ -98,7 +98,7 @@ export function reasonSentence(code: string, ctx: ReasonContext): string | undef
     case 'on_call_quick_wake_only': return 'On-call scanner: quick-wake states only (5 min or less)';
     case 'deep_nap_limit_reached': return 'Daily limit for deep power-save reached, so a quick-wake state is used';
     case 'readyby_moved_earlier': return "The next patient's ready time moved earlier, so wake-up moved earlier";
-    case 'woken_early': return 'Woken early: the plan no longer fit the schedule';
+    case 'woken_early': return 'Woken early, before the planned wake-up time';
     case 'stat_wake': return 'Woken for a STAT add-on';
     case 'brief_veto': return 'Removed by the day brief';
     case 'brief_shallower': return 'Day brief asked for a faster-waking state';

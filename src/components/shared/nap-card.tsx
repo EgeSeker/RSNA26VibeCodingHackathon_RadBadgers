@@ -192,15 +192,15 @@ export function NapCard({
           </p>
         )}
 
-        {/* Savings */}
-        <p className="flex flex-wrap items-baseline gap-x-2 text-base">
+        {/* Projected savings: hidden once waking, where "Saved" above is the real number */}
+        {nap.status !== 'waking' && <p className="flex flex-wrap items-baseline gap-x-2 text-base">
           <span className="text-muted-foreground">Saves about</span>
           <Stat {...split(fmtKwh(savings.kwh))} />
           <span className="text-muted-foreground">·</span>
           <Stat value={fmtUsd(savings.usd)} unit="" />
           <span className="text-muted-foreground">·</span>
           <Stat {...split(fmtKgCo2(savings.kgCo2))} />
-        </p>
+        </p>}
 
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-3">
