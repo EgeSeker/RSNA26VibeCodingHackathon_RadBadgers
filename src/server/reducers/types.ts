@@ -1,16 +1,11 @@
-import type { Action, ActionOf, ActionType } from '@/lib/actions';
+import type { Action, ActionOf, ActionType, DispatchResult } from '@/lib/actions';
 import type { AppState, ISO } from '@/lib/types';
 
 /** What every reducer gets besides state and action. `now` is sim time (rule 8). */
 export interface ReducerCtx { now: ISO; actor: string }
 
-/** Extra data a dispatch returns to the caller (POST /api/actions → `result`). */
-export interface DispatchResult {
-  submissionId?: string;
-  concernIds?: string[];
-  slotId?: string;
-  gapDecisionId?: string;
-}
+/** Extra data a dispatch returns to the caller (POST /api/actions → `result`). Defined in src/lib/actions.ts. */
+export type { DispatchResult };
 
 export interface Reduced { state: AppState; result?: DispatchResult }
 

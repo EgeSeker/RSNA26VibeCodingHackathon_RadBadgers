@@ -147,6 +147,7 @@ export const NAP_REFUSAL_CODES = [
   'deep_nap_limit',          // only deep states fit and the daily deep-nap limit is used up
   'on_call_no_quick_state',  // on-call: no wakeMin <= 5 state fits
   'low_conf_no_quick_state', // low confidence: no wakeMin <= 5 state fits
+  'brief_shallower_no_quick_state', // day brief asked for a shallower nap and no wakeMin <= 5 state fits
 ] as const;
 export type NapRefusalCode = (typeof NAP_REFUSAL_CODES)[number];
 
@@ -233,6 +234,13 @@ export interface Nap {
   declineReason?: DeclineReason;
   /** ADDED: when it first became `offered`; it expires OFFER_EXPIRES_MIN later if unanswered. */
   offeredAt?: ISO;
+  /**
+   * ADDED: projectedKwh when the card was first offered. Refreshes shrink projectedKwh as
+   * the gap runs out; an `expired` nap counts this value as missed opportunity (§7.2 step 9).
+   */
+  firstProjectedKwh?: number;
+  /** ADDED: when the technologist accepted it. */
+  acceptedAt?: ISO;
 }
 
 /** What the PowerNap engine returns for the whole fleet at `now`. ADDED (engine output, Phase 2). */
@@ -294,7 +302,11 @@ export interface AppState {
   assumptions: Record<string, number>;               // overrides of config.ts defaults, edited on /about
   history: DaySummary[]; log: LoggedAction[];
   /** ADDED: the scenario the runner is playing, if any. */
-  scenario?: { name: string; mode: ScenarioMode };
+  scenario?: {
+    name: string; mode: ScenarioMode;
+    /** ADDED: the next scripted beat ("Next event" stops there). In interactive mode, staff beats are for the presenter to click. */
+    next?: { at: ISO; label: string; staff: boolean };
+  };
   /** ADDED: the engine's current "Why not?" list (gaps with no nap), refreshed after every action and tick. */
   refusals?: NapRefusal[];
   /** ADDED: latest AI or template text. Absent until generated. */

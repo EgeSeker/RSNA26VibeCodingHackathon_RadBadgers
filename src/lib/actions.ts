@@ -212,6 +212,16 @@ export type ActionInput = z.input<typeof ActionSchema>;
 export type ActionType = Action['type'];
 export type ActionOf<T extends ActionType> = Extract<Action, { type: T }>;
 
+/** Extra data a dispatch returns (POST /api/actions → `result`). */
+export interface DispatchResult {
+  submissionId?: string;
+  concernIds?: string[];
+  slotId?: string;
+  gapDecisionId?: string;
+  /** slot.addon: the nap woken for a STAT, so the UI can show the wake ETA. */
+  napId?: string;
+}
+
 /** Body of POST /api/actions. `actor` is a staff name from STAFF, a role, or 'patient'. */
 export const ActionEnvelopeSchema = z.object({
   actor: Person,
