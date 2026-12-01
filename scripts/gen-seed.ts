@@ -6,14 +6,15 @@
  *
  * Phase 0 seed (docs/tasks/EGE.md): six scanners, the demo day's schedule with
  * the hero slots (Elena, Marcus) and the golden-test gaps, a few concerns, the
- * standby list, MR-1's overnight nap (T6), and 7 days of synthetic history.
- * Phase 3 extends this to ~150 past concerns and engine-computed overnight naps.
+ * standby list, every scanner's overnight nap computed with the PowerNap engine
+ * (MR-1 is T6), and 7 days of synthetic history.
  *
  * Run with Node's built-in TypeScript support: node scripts/gen-seed.ts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { DEFAULT_ASSUMPTIONS, DEMO_DATE, RESOLVE_BY_OFFSET_MIN } from '../src/lib/config.ts';
-import { addDays, addMinutes, atLocal, minutesBetween } from '../src/lib/format.ts';
+import { DEFAULT_ASSUMPTIONS, DEMO_DATE, RESOLVE_BY_OFFSET_MIN, resolveAssumptions } from '../src/lib/config.ts';
+import { addDays, addMinutes, atLocal, minutesBetween, toMs } from '../src/lib/format.ts';
+import { planNaps } from '../src/engine/powernap.ts';
 import type {
   AppState, Concern, ConcernCategory, DaySummary, LowPowerState, Nap, Patient, Scanner,
   ScannerProfile, Slot, SlotPriority, StandbyEntry,
@@ -303,30 +304,37 @@ function bestNap(sc: ScannerProfile, gapMin: number, quickOnly: boolean) {
   return best;
 }
 
-// T6: MR-1 has been in standby since 7:02 PM and starts waking at 6:30 AM.
-const mr1 = profiles.find((p) => p.id === 'MR-1')!;
-const mr1Standby = mr1.lowPower.find((s) => s.id === 'standby')!;
-const mr1GapStart = t('19:00', PREV_DAY);
-const mr1Next = slotById.get(`MR-1-${mmdd(DAY)}-0700`)!;
-const mr1ReadyAt = addMinutes(mr1Next.start, -(A.PREP_LEAD_MIN + A.SAFETY_BUFFER_MIN));
-const mr1WakeStart = addMinutes(mr1ReadyAt, -mr1Standby.wakeMin);
-const mr1NapStart = addMinutes(mr1GapStart, mr1Standby.enterMin);
-const naps: Nap[] = [{
-  id: `nap-MR-1-${mr1Next.id}`,
-  scannerId: 'MR-1', lowPowerId: 'standby', kind: 'overnight',
-  gapStart: mr1GapStart, nextSlotId: mr1Next.id,
-  napStart: mr1NapStart, wakeStart: mr1WakeStart, readyAt: mr1ReadyAt,
-  projectedKwh: round3(savedKwh(mr1.readyKw, mr1Standby, minutesBetween(mr1NapStart, mr1WakeStart))),
-  confidence: 'high', reasons: ['overnight', 'deepest_saving'], status: 'napping',
-}];
-
+// Overnight tuck-ins from Nov 30, 7:00 PM, computed with the PowerNap engine itself
+// (planNaps at 7:00 PM, the end of every scanner's last slot; Nov 30's slots are not in
+// the seed). At the seed clock (6:00 AM) each nap is `napping`, so no scanner shows an
+// unanswered early-morning offer. MR-1 is T6 (standby 7:02 PM → wake 6:30 AM, ready
+// 6:45 AM, 57.333 kWh); MR-3 is on call and gets eco only; CT-ED is always ready.
 const CLOCK_START = t('06:00');
-const scanners: Scanner[] = profiles.map((p) => ({
-  ...p,
-  power: p.id === 'MR-1'
-    ? { state: 'napping', lowPowerId: 'standby', since: mr1NapStart }
-    : { state: 'ready', since: CLOCK_START },
-}));
+const TUCK_IN_AT = t('19:00', PREV_DAY);
+const asScanner = (p: ScannerProfile): Scanner => ({ ...p, power: { state: 'ready', since: TUCK_IN_AT } });
+const tuckInPlan = planNaps({
+  version: 0, clock: { now: TUCK_IN_AT, speed: 60, playing: false },
+  scanners: profiles.map(asScanner), patients, slots, concerns: [], naps: [], gapDecisions: [], standby: [],
+  prepTips: [], assumptions: {}, history: [], log: [],
+}, TUCK_IN_AT, resolveAssumptions());
+const naps: Nap[] = tuckInPlan.naps
+  .filter((n) => n.kind === 'overnight')
+  .map(({ offeredAt: _offeredAt, ...n }): Nap => {
+    void _offeredAt;
+    // Accepted at 7:00 PM; by 6:00 AM it is in the state (or already waking).
+    const status = toMs(n.wakeStart) <= toMs(CLOCK_START) ? 'waking' : 'napping';
+    return { ...n, status };
+  });
+
+const scanners: Scanner[] = profiles.map((p) => {
+  const nap = naps.find((n) => n.scannerId === p.id);
+  return {
+    ...p,
+    power: nap
+      ? { state: nap.status === 'waking' ? 'waking' : 'napping', lowPowerId: nap.lowPowerId, since: nap.status === 'waking' ? nap.wakeStart : nap.napStart }
+      : { state: 'ready', since: CLOCK_START },
+  };
+});
 
 // ── 7 days of synthetic history (Nov 24–30) ─────────────────────────────────
 // Opportunities use the same saving formula; acceptance rises through the week

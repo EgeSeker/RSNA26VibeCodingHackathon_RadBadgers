@@ -331,6 +331,27 @@ describe('data/seed.json', () => {
     expect(seed.scanners.find((s) => s.id === 'MR-1')!.power).toMatchObject({ state: 'napping', lowPowerId: 'standby' });
   });
 
+  it('tucks in every eligible scanner overnight (engine-computed): napping at 6:00 AM, ready by 6:45 AM', () => {
+    const byScanner = Object.fromEntries(seed.naps.map((n) => [n.scannerId, n]));
+    expect(Object.keys(byScanner).sort()).toEqual(['CT-1', 'CT-2', 'MR-1', 'MR-2', 'MR-3']);
+    for (const n of seed.naps) {
+      expect(n).toMatchObject({ kind: 'overnight', status: 'napping', gapStart: '2026-11-30T19:00:00-06:00' });
+      expect(n.reasons).toContain('overnight');
+      expect(compareISO(n.napStart, seed.clock.now)).toBeLessThanOrEqual(0);
+      expect(compareISO(seed.clock.now, n.wakeStart)).toBeLessThan(0);
+      expect(n.readyAt).toBe('2026-12-01T06:45:00-06:00');   // first slots start at 7:00 AM
+      const sc = seed.scanners.find((s) => s.id === n.scannerId)!;
+      expect(sc.power).toMatchObject({ state: 'napping', lowPowerId: n.lowPowerId, since: n.napStart });
+    }
+    // On call: quick-wake eco only (§7.3). CT: deepest state (shutdown).
+    expect(byScanner['MR-3']).toMatchObject({ lowPowerId: 'eco', wakeStart: '2026-12-01T06:40:00-06:00' });
+    expect(byScanner['MR-3'].reasons).toContain('on_call_quick_wake_only');
+    expect(byScanner['MR-2']).toMatchObject({ lowPowerId: 'standby', wakeStart: '2026-12-01T06:25:00-06:00' });
+    expect(byScanner['CT-1'].lowPowerId).toBe('shutdown');
+    expect(byScanner['CT-2'].lowPowerId).toBe('shutdown');
+    expect(seed.scanners.find((s) => s.id === 'CT-ED')!.power.state).toBe('ready');
+  });
+
   it('has 7 days of history covering every scanner', () => {
     expect(seed.history.map((h) => h.date)).toEqual([
       '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30',

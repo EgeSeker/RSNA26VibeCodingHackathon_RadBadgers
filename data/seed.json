@@ -77,8 +77,9 @@
         }
       ],
       "power": {
-        "state": "ready",
-        "since": "2026-12-01T06:00:00-06:00"
+        "state": "napping",
+        "lowPowerId": "standby",
+        "since": "2026-11-30T19:02:00-06:00"
       }
     },
     {
@@ -115,8 +116,9 @@
         }
       ],
       "power": {
-        "state": "ready",
-        "since": "2026-12-01T06:00:00-06:00"
+        "state": "napping",
+        "lowPowerId": "eco",
+        "since": "2026-11-30T19:01:00-06:00"
       }
     },
     {
@@ -150,8 +152,9 @@
         }
       ],
       "power": {
-        "state": "ready",
-        "since": "2026-12-01T06:00:00-06:00"
+        "state": "napping",
+        "lowPowerId": "shutdown",
+        "since": "2026-11-30T19:03:00-06:00"
       }
     },
     {
@@ -187,8 +190,9 @@
         }
       ],
       "power": {
-        "state": "ready",
-        "since": "2026-12-01T06:00:00-06:00"
+        "state": "napping",
+        "lowPowerId": "shutdown",
+        "since": "2026-11-30T19:03:00-06:00"
       }
     },
     {
@@ -2223,6 +2227,25 @@
   ],
   "naps": [
     {
+      "id": "nap-MR-3-MR-3-1201-0700",
+      "scannerId": "MR-3",
+      "lowPowerId": "eco",
+      "kind": "overnight",
+      "gapStart": "2026-11-30T19:00:00-06:00",
+      "nextSlotId": "MR-3-1201-0700",
+      "napStart": "2026-11-30T19:01:00-06:00",
+      "wakeStart": "2026-12-01T06:40:00-06:00",
+      "readyAt": "2026-12-01T06:45:00-06:00",
+      "projectedKwh": 80.385,
+      "confidence": "high",
+      "reasons": [
+        "overnight",
+        "deepest_saving",
+        "on_call_quick_wake_only"
+      ],
+      "status": "napping"
+    },
+    {
       "id": "nap-MR-1-MR-1-1201-0700",
       "scannerId": "MR-1",
       "lowPowerId": "standby",
@@ -2233,6 +2256,60 @@
       "wakeStart": "2026-12-01T06:30:00-06:00",
       "readyAt": "2026-12-01T06:45:00-06:00",
       "projectedKwh": 57.333,
+      "confidence": "high",
+      "reasons": [
+        "overnight",
+        "deepest_saving"
+      ],
+      "status": "napping"
+    },
+    {
+      "id": "nap-MR-2-MR-2-1201-0700",
+      "scannerId": "MR-2",
+      "lowPowerId": "standby",
+      "kind": "overnight",
+      "gapStart": "2026-11-30T19:00:00-06:00",
+      "nextSlotId": "MR-2-1201-0700",
+      "napStart": "2026-11-30T19:02:00-06:00",
+      "wakeStart": "2026-12-01T06:25:00-06:00",
+      "readyAt": "2026-12-01T06:45:00-06:00",
+      "projectedKwh": 97.897,
+      "confidence": "high",
+      "reasons": [
+        "overnight",
+        "deepest_saving"
+      ],
+      "status": "napping"
+    },
+    {
+      "id": "nap-CT-1-CT-1-1201-0700",
+      "scannerId": "CT-1",
+      "lowPowerId": "shutdown",
+      "kind": "overnight",
+      "gapStart": "2026-11-30T19:00:00-06:00",
+      "nextSlotId": "CT-1-1201-0700",
+      "napStart": "2026-11-30T19:03:00-06:00",
+      "wakeStart": "2026-12-01T06:30:00-06:00",
+      "readyAt": "2026-12-01T06:45:00-06:00",
+      "projectedKwh": 21.755,
+      "confidence": "high",
+      "reasons": [
+        "overnight",
+        "deepest_saving"
+      ],
+      "status": "napping"
+    },
+    {
+      "id": "nap-CT-2-CT-2-1201-0700",
+      "scannerId": "CT-2",
+      "lowPowerId": "shutdown",
+      "kind": "overnight",
+      "gapStart": "2026-11-30T19:00:00-06:00",
+      "nextSlotId": "CT-2-1201-0700",
+      "napStart": "2026-11-30T19:03:00-06:00",
+      "wakeStart": "2026-12-01T06:30:00-06:00",
+      "readyAt": "2026-12-01T06:45:00-06:00",
+      "projectedKwh": 27.48,
       "confidence": "high",
       "reasons": [
         "overnight",

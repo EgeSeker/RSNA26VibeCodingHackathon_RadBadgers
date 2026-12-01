@@ -1,0 +1,168 @@
+{
+  "name": "a-day-at-lakeside",
+  "description": "The demo day at Lakeside Imaging (CLAUDE.md §11). All people and data are synthetic. Events with \"staff\": true are skipped in interactive mode so the presenter clicks them; events without an action are markers that stop \"Next event\" at a moment worth showing.",
+  "events": [
+    {
+      "at": "06:30", "actor": "scenario", "staff": false,
+      "label": "Day brief: MR-1 is waking from its overnight standby (T6); CT-ED stays always ready"
+    },
+    {
+      "at": "07:40", "actor": "patient", "staff": false,
+      "label": "Elena M. opens her link",
+      "action": { "type": "patient.open", "token": { "$token": { "patientId": "pt-elena" } } }
+    },
+    {
+      "at": "07:40", "actor": "patient", "staff": false,
+      "label": "Elena M. writes in Spanish: pacemaker since 2019, needs an interpreter",
+      "action": {
+        "type": "concern.submit", "token": { "$token": { "patientId": "pt-elena" } },
+        "chips": [], "text": "Tengo un marcapasos desde 2019 y necesito un intérprete.", "language": "es"
+      }
+    },
+    {
+      "at": "07:48", "actor": "Kim L.", "staff": true,
+      "label": "Scheduler Kim L. takes the interpreter request",
+      "action": { "type": "concern.assign", "concernId": { "$concern": { "patientId": "pt-elena", "category": "language_interpreter" } }, "assignee": "Kim L." }
+    },
+    {
+      "at": "07:48", "actor": "Kim L.", "staff": true,
+      "label": "Kim L. sends Elena an approved reply",
+      "action": {
+        "type": "concern.reply", "concernId": { "$concern": { "patientId": "pt-elena", "category": "language_interpreter" } },
+        "text": "Tendremos un intérprete de español para su cita.", "approvedBy": "Kim L."
+      }
+    },
+    {
+      "at": "07:48", "actor": "Kim L.", "staff": true,
+      "label": "Kim L. books the interpreter: one concern resolved",
+      "action": {
+        "type": "concern.resolve", "concernId": { "$concern": { "patientId": "pt-elena", "category": "language_interpreter" } },
+        "outcome": "info_given", "note": "Spanish interpreter booked.", "extraSetupMin": 0, "by": "Kim L."
+      }
+    },
+    {
+      "at": "08:00", "actor": "Omar F.", "staff": true,
+      "label": "Technologist Omar F. takes the pacemaker question",
+      "action": { "type": "concern.assign", "concernId": { "$concern": { "patientId": "pt-elena", "category": "implant_device" } }, "assignee": "Omar F." }
+    },
+    {
+      "at": "08:02", "actor": "Omar F.", "staff": true,
+      "label": "Omar F. starts checking the device record",
+      "action": { "type": "concern.start", "concernId": { "$concern": { "patientId": "pt-elena", "category": "implant_device" } } }
+    },
+    {
+      "at": "08:18", "actor": "Ruth P.", "staff": true,
+      "label": "Radiologist Ruth P. approves a reply to Elena",
+      "action": {
+        "type": "concern.reply", "concernId": { "$concern": { "patientId": "pt-elena", "category": "implant_device" } },
+        "text": "Gracias por avisarnos. Su estudio se hará en otra máquina el jueves. Le llamaremos para confirmar la hora.",
+        "approvedBy": "Ruth P."
+      }
+    },
+    {
+      "at": "08:20", "actor": "Ruth P.", "staff": true,
+      "label": "Device is MR-conditional at 1.5T only: rescheduled to MR-1 on Thursday; slot freed (fill or nap)",
+      "action": {
+        "type": "concern.resolve", "concernId": { "$concern": { "patientId": "pt-elena", "category": "implant_device" } },
+        "outcome": "rescheduled",
+        "note": "MR-conditional at 1.5T only; needs a device check. Moved to MR-1 on Thursday.",
+        "extraSetupMin": 0, "by": "Ruth P."
+      }
+    },
+    {
+      "at": "08:21", "actor": "Kim L.", "staff": true,
+      "label": "Kim L. books Elena on MR-1 (1.5T) on Thursday at 10:30 AM",
+      "action": { "type": "slot.move", "slotId": "slot-elena", "toScannerId": "MR-1", "toStart": { "$time": "2026-12-03 10:30" } }
+    },
+    {
+      "at": "08:26", "actor": "Kim L.", "staff": true,
+      "label": "Kim L. offers the time to standby patient Priya N.: earliest start 10:50 AM (slot rescued)",
+      "action": { "type": "slot.backfill", "gapDecisionId": { "$gapDecision": { "freedSlotId": "slot-elena" } }, "patientId": "pt-priya" }
+    },
+    {
+      "at": "10:15", "actor": "Omar F.", "staff": true,
+      "label": "MR-2 leftover gap 10:15–10:50 AM: Omar F. taps the eco nap (T3, 1.4 kWh)",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "at": "current" } } }
+    },
+    {
+      "at": "11:05", "actor": "patient", "staff": false,
+      "label": "Marcus B. writes that he panicked in his last MRI",
+      "action": { "type": "concern.submit", "token": { "$token": { "patientId": "pt-marcus" } }, "chips": [], "text": "I panicked in my last MRI.", "language": "en" }
+    },
+    {
+      "at": "11:08", "actor": "Dana K.", "staff": true,
+      "label": "Nurse Dana K. takes Marcus's concern",
+      "action": { "type": "concern.assign", "concernId": { "$concern": { "patientId": "pt-marcus", "category": "claustrophobia_anxiety" } }, "assignee": "Dana K." }
+    },
+    {
+      "at": "11:20", "actor": "Dana K.", "staff": true,
+      "label": "Dana K. approves a reply to Marcus",
+      "action": {
+        "type": "concern.reply", "concernId": { "$concern": { "patientId": "pt-marcus", "category": "claustrophobia_anxiety" } },
+        "text": "Thank you for telling us. We will have music and an eye mask ready, and you will have extra time to settle before the scan.",
+        "approvedBy": "Dana K."
+      }
+    },
+    {
+      "at": "11:20", "actor": "Dana K.", "staff": true,
+      "label": "Comfort plan, +10 min setup: the lunch nap's ready time moves from 1:55 to 1:45 PM (T1 → T2)",
+      "action": {
+        "type": "concern.resolve", "concernId": { "$concern": { "patientId": "pt-marcus", "category": "claustrophobia_anxiety" } },
+        "outcome": "plan_in_place", "note": "Comfort plan: music, eye mask, extra time to settle.", "extraSetupMin": 10, "by": "Dana K."
+      }
+    },
+    {
+      "at": "12:00", "actor": "Omar F.", "staff": true,
+      "label": "CT-1 midday gap: shutdown nap (T5, 1.8 kWh)",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "CT-1", "at": "current" } } }
+    },
+    {
+      "at": "12:10", "actor": "scenario", "staff": false,
+      "label": "CT-2's gap would qualify, but the fleet rule keeps one CT ready (Why not?)"
+    },
+    {
+      "at": "12:20", "actor": "Omar F.", "staff": true,
+      "label": "MR-2 lunch nap offered and accepted: standby 12:22 PM, wake 1:25 PM, ready 1:45 PM (T2)",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "at": "current" } } }
+    },
+    {
+      "at": "12:40", "actor": "ED", "staff": false,
+      "label": "STAT CT add-on: routed to CT-2, which is ready; CT-1 keeps napping; CT-ED untouched",
+      "action": { "type": "slot.addon", "modality": "CT", "examName": "CT head (stroke protocol)", "durationMin": 15, "priority": "stat" }
+    },
+    {
+      "at": "14:10", "actor": "scenario", "staff": false,
+      "label": "Marcus's scan starts on time; the tech heads-up shows his comfort plan"
+    },
+    {
+      "at": "19:00", "actor": "Omar F.", "staff": true,
+      "label": "Tuck-in: MR-1 standby overnight (T6)",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-1", "kind": "overnight", "at": "current" } } }
+    },
+    {
+      "at": "19:00", "actor": "Omar F.", "staff": true,
+      "label": "Tuck-in: MR-2 standby overnight",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "kind": "overnight", "at": "current" } } }
+    },
+    {
+      "at": "19:00", "actor": "Omar F.", "staff": true,
+      "label": "Tuck-in: MR-3 is on call, so eco only",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-3", "kind": "overnight", "at": "current" } } }
+    },
+    {
+      "at": "19:00", "actor": "Omar F.", "staff": true,
+      "label": "Tuck-in: CT-1 shutdown overnight",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "CT-1", "kind": "overnight", "at": "current" } } }
+    },
+    {
+      "at": "19:00", "actor": "Omar F.", "staff": true,
+      "label": "Tuck-in: CT-2 shutdown overnight",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "CT-2", "kind": "overnight", "at": "current" } } }
+    },
+    {
+      "at": "19:05", "actor": "presenter", "staff": false,
+      "label": "End of day: results on /impact under Care · Cost · Carbon",
+      "action": { "type": "sim.pause" }
+    }
+  ]
+}

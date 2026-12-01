@@ -1,0 +1,67 @@
+{
+  "name": "no-standby",
+  "description": "Same morning as a-day-at-lakeside, but nobody is on the standby list, so Elena's freed time cannot be filled and the whole gap 10:15–11:30 AM goes to PowerNap (T8: eco, 5.4 kWh). All people and data are synthetic.",
+  "setup": { "standby": [] },
+  "events": [
+    {
+      "at": "06:30", "actor": "scenario", "staff": false,
+      "label": "Day brief: MR-1 is waking from its overnight standby (T6); CT-ED stays always ready"
+    },
+    {
+      "at": "07:40", "actor": "patient", "staff": false,
+      "label": "Elena M. opens her link",
+      "action": { "type": "patient.open", "token": { "$token": { "patientId": "pt-elena" } } }
+    },
+    {
+      "at": "07:40", "actor": "patient", "staff": false,
+      "label": "Elena M. writes in Spanish: pacemaker since 2019, needs an interpreter",
+      "action": {
+        "type": "concern.submit", "token": { "$token": { "patientId": "pt-elena" } },
+        "chips": [], "text": "Tengo un marcapasos desde 2019 y necesito un intérprete.", "language": "es"
+      }
+    },
+    {
+      "at": "07:48", "actor": "Kim L.", "staff": true,
+      "label": "Scheduler Kim L. takes the interpreter request",
+      "action": { "type": "concern.assign", "concernId": { "$concern": { "patientId": "pt-elena", "category": "language_interpreter" } }, "assignee": "Kim L." }
+    },
+    {
+      "at": "07:48", "actor": "Kim L.", "staff": true,
+      "label": "Kim L. books the interpreter: one concern resolved",
+      "action": {
+        "type": "concern.resolve", "concernId": { "$concern": { "patientId": "pt-elena", "category": "language_interpreter" } },
+        "outcome": "info_given", "note": "Spanish interpreter booked.", "extraSetupMin": 0, "by": "Kim L."
+      }
+    },
+    {
+      "at": "08:00", "actor": "Omar F.", "staff": true,
+      "label": "Technologist Omar F. takes the pacemaker question",
+      "action": { "type": "concern.assign", "concernId": { "$concern": { "patientId": "pt-elena", "category": "implant_device" } }, "assignee": "Omar F." }
+    },
+    {
+      "at": "08:20", "actor": "Ruth P.", "staff": true,
+      "label": "Device is MR-conditional at 1.5T only: rescheduled to MR-1 on Thursday; slot freed (fill or nap)",
+      "action": {
+        "type": "concern.resolve", "concernId": { "$concern": { "patientId": "pt-elena", "category": "implant_device" } },
+        "outcome": "rescheduled",
+        "note": "MR-conditional at 1.5T only; needs a device check. Moved to MR-1 on Thursday.",
+        "extraSetupMin": 0, "by": "Ruth P."
+      }
+    },
+    {
+      "at": "08:26", "actor": "Kim L.", "staff": true,
+      "label": "Nobody on standby fits: Kim L. releases the time to PowerNap",
+      "action": { "type": "gap.release", "gapDecisionId": { "$gapDecision": { "freedSlotId": "slot-elena" } } }
+    },
+    {
+      "at": "10:15", "actor": "Omar F.", "staff": true,
+      "label": "MR-2 gap 10:15–11:30 AM: eco nap, 5.4 kWh (T8: eco beats standby by the 10% rule)",
+      "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "at": "current" } } }
+    },
+    {
+      "at": "11:20", "actor": "presenter", "staff": false,
+      "label": "End of the morning: MR-2 is ready for its 11:30 AM patient",
+      "action": { "type": "sim.pause" }
+    }
+  ]
+}
