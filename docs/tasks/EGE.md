@@ -63,6 +63,11 @@ Do these in this order. Each is independent; stop wherever time runs out.
 - [ ] Merge final fixes, tag `demo-safe-3`, confirm the repo is public and the README is accurate.
 - [ ] Submit by 11:30 AM CT.
 
+## Hand-off from Shambavi (Dec 1)
+
+- [ ] Review and merge `shambavi/headsup` (HeadsUp pages, `src/ai/fallback.ts`, `src/engine/readiness.ts`). The only core file it touches is the documented one-line triage switch in `src/server/triage.ts`.
+- [ ] `src/server/reducers/concerns.ts` still imports `chipLabels` from `../fallback-stub`. Switch it to `@/ai/fallback` (same labels). Then `fallback-stub.ts` and its test can be deleted.
+
 ## Rules to keep in mind
 
 Never use `Date.now()` in `src/`. `src/engine/**` stays pure. Contract changes are additive only and announced. Append decisions to `docs/DECISIONS.md`. Stuck for 20 minutes: stub it and move on.
