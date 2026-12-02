@@ -5,6 +5,7 @@
  * MRI wording (rule 4): "power-save", "eco", "standby". Never "turn off the MRI".
  * Pure: no clock reads, no React.
  */
+import { withCostAndCarbon } from '@/engine/metrics';
 import type { Assumptions } from '@/lib/config';
 import { fmtKgCo2, fmtKwh, fmtTime, fmtUsd } from '@/lib/format';
 import type {
@@ -159,12 +160,9 @@ export function allReasons(ctx: ReasonContext): string[] {
 
 export interface Savings { kwh: number; usd: number; kgCo2: number }
 
-/**
- * kWh → dollars and CO2 with the assumptions in state.
- * TODO(metrics): switch to Hongkun's helpers in src/engine/metrics.ts when they land (rule 7).
- */
-export function savingsFor(kwh: number, a: Pick<Assumptions, 'ELECTRICITY_USD_PER_KWH' | 'GRID_KG_CO2_PER_KWH'>): Savings {
-  return { kwh, usd: kwh * a.ELECTRICITY_USD_PER_KWH, kgCo2: kwh * a.GRID_KG_CO2_PER_KWH };
+/** kWh → dollars and CO2 with the assumptions in state, from src/engine/metrics.ts (rule 7). */
+export function savingsFor(kwh: number, a: Assumptions): Savings {
+  return withCostAndCarbon(kwh, a);
 }
 
 /** 'Saves about 9.0 kWh · $1.17 · 3.6 kg CO2'. */

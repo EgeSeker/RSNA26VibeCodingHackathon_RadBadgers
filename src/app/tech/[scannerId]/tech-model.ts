@@ -2,7 +2,6 @@
  * Pure helpers for the tech console (CLAUDE.md §4 `/tech/[scannerId]`, L6).
  * State and `now` in, view data out. No clock reads, no React.
  */
-import { realizedKwhFor } from '@/engine/powernap';
 import { localDate, minutesBetween, toMs } from '@/lib/format';
 import type { AppState, Concern, ISO, Nap, NapRefusal, Patient, Scanner, Slot } from '@/lib/types';
 import { PLAN_NAME } from '@/components/shared/nap-copy';
@@ -35,17 +34,8 @@ export function consoleView(state: AppState, scanner: Scanner, now: ISO): Consol
   return { kind: 'none' };
 }
 
-/**
- * kWh saved so far in a nap that is resting or waking. Uses the engine's realizedKwhFor
- * so the number has one source (rule 7).
- * TODO(metrics): switch to `savedSoFarKwh` from src/engine/metrics.ts when it lands.
- */
-export function savedSoFarKwh(nap: Nap, scanner: Scanner, now: ISO): number {
-  if (nap.status === 'completed' || nap.status === 'woken_early') return nap.realizedKwh ?? 0;
-  if (nap.status !== 'napping' && nap.status !== 'waking') return 0;
-  const until = toMs(now) < toMs(nap.wakeStart) ? now : nap.wakeStart;
-  return realizedKwhFor(nap, scanner, until);
-}
+/** kWh saved so far in a nap that is resting or waking: one source, src/engine/metrics.ts (rule 7). */
+export { savedSoFarKwh } from '@/engine/metrics';
 
 /** The most recent nap on this scanner that finished today, for a one-line note. */
 export function lastFinishedNap(state: AppState, scannerId: string, now: ISO): Nap | undefined {
