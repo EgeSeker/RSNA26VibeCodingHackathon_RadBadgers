@@ -17,7 +17,7 @@ import { fmtDay, fmtTime } from '@/lib/format';
 import { ROLES, type AppState, type Concern, type Role } from '@/lib/types';
 import {
   CATEGORY_LABEL, COLUMNS, COLUMN_LABEL, FILTERS, FILTER_LABEL, OUTCOME_LABEL, ROLE_LABEL,
-  boardColumns, boardCounts, countdownText, matchesFilter, minutesLeft, needsAttention, timeToScanText,
+  boardColumns, boardCounts, countdownText, slotTimeText, matchesFilter, minutesLeft, needsAttention, timeToScanText,
   type Column, type Filter,
 } from './board-model';
 import { SeverityChip, SourceChip } from './chips';
@@ -191,7 +191,7 @@ function ConcernCard({ concern: c, state, column, actor, dispatch, onOpen }: {
         </div>
         <p className="mt-1">
           <span className="font-medium">{patient?.displayName ?? 'Patient'}</span>
-          {slot && <> · {slot.exam?.name ?? 'Exam'} · <span className="tabular-nums">{fmtTime(slot.start)}</span>
+          {slot && <> · {slot.exam?.name ?? 'Exam'} · <span className="tabular-nums">{slotTimeText(slot.start, now)}</span>
             {slot.status === 'moved' || slot.status === 'cancelled'
               ? <span className="text-muted-foreground"> ({slot.status})</span>
               : <span className="text-muted-foreground"> ({timeToScanText(slot.start, now)})</span>}</>}

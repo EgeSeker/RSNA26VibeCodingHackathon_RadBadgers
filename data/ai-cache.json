@@ -1,0 +1,58 @@
+{
+  "triage:0acd926da71203912693b8b15de46359": {
+    "language": "en",
+    "englishText": "I panicked in my last MRI.",
+    "emergency": false,
+    "concerns": [
+      {
+        "category": "claustrophobia_anxiety",
+        "severity": "needs_action",
+        "ownerRole": "nurse",
+        "summary": "Patient reports panicking during a previous MRI; prior anxiety episode during scan.",
+        "suggestedActions": [
+          "Ask patient about what happened during the prior MRI and current anxiety level",
+          "Discuss anxiety-reduction options with the radiologist and technologist",
+          "Offer a pre-scan visit or explanation of the procedure"
+        ],
+        "redFlags": [],
+        "extraSetupMinEstimate": 10
+      }
+    ],
+    "patientReply": "Thank you for telling us. We know that can be scary. A nurse will follow up with you to talk about how to make your scan feel more comfortable."
+  },
+  "triage:ec13cf631c3204329cab44de30f7a4ae": {
+    "language": "es",
+    "englishText": "I have had a pacemaker since 2019 and I need an interpreter.",
+    "emergency": false,
+    "concerns": [
+      {
+        "category": "implant_device",
+        "severity": "blocker",
+        "ownerRole": "technologist",
+        "summary": "Patient reports pacemaker since 2019 for MRI lumbar spine; MR conditional status unknown, needs radiologist review.",
+        "suggestedActions": [
+          "Obtain pacemaker make, model and MR-conditional status from patient or device card",
+          "Route to radiologist for MR safety review before scan",
+          "Do not proceed with MRI until cleared by staff"
+        ],
+        "redFlags": [
+          "Cardiac pacemaker present; MRI safety status not yet verified"
+        ],
+        "extraSetupMinEstimate": 10
+      },
+      {
+        "category": "language_interpreter",
+        "severity": "needs_action",
+        "ownerRole": "scheduler",
+        "summary": "Patient requests a Spanish interpreter for the pre-scan visit.",
+        "suggestedActions": [
+          "Arrange Spanish medical interpreter for the appointment",
+          "Confirm interpreter availability with patient"
+        ],
+        "redFlags": [],
+        "extraSetupMinEstimate": 5
+      }
+    ],
+    "patientReply": "Gracias por avisarnos. Un tecnólogo revisará su marcapasos, y el equipo de citas le ayudará con un intérprete. Si tiene preguntas, hable con nosotros antes de su cita."
+  }
+}
