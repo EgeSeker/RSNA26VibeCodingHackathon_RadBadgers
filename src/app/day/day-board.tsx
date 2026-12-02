@@ -274,7 +274,7 @@ function Board({ state }: { state: AppState }) {
   const showNow = nowLeft > 0 && nowLeft < 100;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <SummaryCards state={state} />
       <div className="overflow-hidden rounded-xl border bg-background">
         {/* Ruler */}
@@ -321,7 +321,7 @@ export function DayBoard({ initialRole, present }: { initialRole: Role; present:
         title="Day board" subtitle="Lakeside Imaging · every scanner, today" state={state} error={error}
         role={role} onRoleChange={setRole} present={present}
       />
-      <main className="flex-1 px-5 py-3">
+      <main className="flex-1 px-5 py-2">
         {state ? <Board state={state} /> : <Skeleton className="h-[30rem] w-full rounded-xl" />}
       </main>
     </div>
