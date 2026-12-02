@@ -96,15 +96,16 @@ Try `GET /api/fhir/metadata`, `/api/fhir/Task?code=implant_device`, `/api/fhir/A
 | Job | What it does | Without AI |
 |---|---|---|
 | Triage | sorts a patient's message into concern categories, picks an owner role and drafts a reply | keyword classifier (EN/ES) + routing table + template reply |
-| Day brief | five plain lines on the day's plan; may only veto or soften a nap, never add or deepen one | template from the engine's plan and the open concerns (`src/ai/brief-template.ts`) |
-| Weekly summary | Care · Cost · Carbon paragraphs and three next actions | template from the metrics (`src/ai/summary-template.ts`), shown on `/impact` and tagged "Template" |
+| Day brief | at 6:30 AM sim time, five plain lines on the day's plan; may only veto a planned nap or make it shallower, never add or deepen one | template from the engine's plan and the open concerns (`src/ai/brief-template.ts`), stored first; the AI lines replace it only if every time and number is in the engine's plan |
+| Weekly summary | at 7:05 PM sim time, Care · Cost · Carbon paragraphs, three next actions and a tip per top concern category | template from the metrics (`src/ai/summary-template.ts`); `/impact` shows the AI text (tagged "AI") only while its numbers still match the screen |
 | Prep tips | one tip for each of the top three concern categories | a written tip per category; staff can edit it, and **Adopt** adds it to every patient's page |
 
 - The app runs fully with `AI_PROVIDER=mock` and no network. Templates show first and an AI result replaces them only when it passes every check.
 - Every call has a timeout, schema validation and a deterministic fallback.
 - AI never clears a safety question (implants, metal, pregnancy, contrast, kidney function, sedation). Staff record every resolution and approve every patient-facing message.
 - **Number grounding:** every number in AI-written text must match a number in the data it was given, at the rounding shown, or the text is discarded and the template is used (`src/ai/grounding.ts`). The template summary is tested against the same check.
-- Times, kW and kWh always come from the engine, never from the model.
+- Times, kW and kWh always come from the engine, never from the model. A brief's clock times must be ones the engine's plan contains.
+- `npm run bake-ai` runs the scripted day's triage, day brief and weekly summary through the model once and stores them in `data/ai-cache.json`, so the demo shows the same AI text offline. It writes nothing unless the scripted day still plays from that file alone.
 
 ## Safety and honesty
 
