@@ -1,15 +1,15 @@
 'use client';
 /**
  * Demo hub (CLAUDE.md §4 `/`): sim clock and controls, scenario picker, links to
- * every screen, QR codes to the hero patients' pages, and a live summary.
+ * every screen, QR codes to the hero patients' pages, a live summary, and the 6:30 AM day brief.
  * Projector first (1280×720, no scrolling). `?present=1` hides the dev controls and the
  * State version tile, and scales the whole page through the root font size.
  */
 import {
-  Activity, CalendarDays, ClipboardList, Info, Leaf, MessageSquare, Moon, SkipForward, Smartphone, Tablet,
+  Activity, CalendarDays, ClipboardList, Info, Leaf, MessageSquare, Moon, SkipForward, Smartphone, Sparkles, Sunrise, Tablet,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
+import { Fragment, useSyncExternalStore } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,7 +17,7 @@ import { useAppState } from '@/hooks/use-app-state';
 import { APP_NAME } from '@/lib/config';
 import { fmtDay, fmtTime } from '@/lib/format';
 import type { AppState } from '@/lib/types';
-import { PRESENT_ROOT_FONT_SIZE, liveSummaryItems, nextBeat, type SummaryKey } from './hub-model';
+import { PRESENT_ROOT_FONT_SIZE, dayBriefView, liveSummaryItems, nextBeat, type SummaryKey } from './hub-model';
 import { QrSvg } from './patient-qr';
 import { SimControls } from './sim-controls';
 
@@ -43,23 +43,50 @@ const SUMMARY_ICONS: Record<SummaryKey, typeof Moon> = {
   resting: Moon, concerns: MessageSquare, decisions: Activity, version: Info,
 };
 
+/** The live summary as a compact list under the patient QR codes, so the full-width row below holds the day brief. */
 function LiveSummary({ state, present }: { state: AppState; present: boolean }) {
   const items = liveSummaryItems(state, present);
   return (
-    <dl className={`grid gap-3 ${items.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+    <dl className="flex flex-1 flex-col justify-center gap-2 rounded-xl px-4 py-3 ring-1 ring-foreground/10">
       {items.map(({ key, label, value }) => {
         const Icon = SUMMARY_ICONS[key];
         return (
-          <div key={key} className="flex items-center gap-3 rounded-lg border px-4 py-3">
+          <div key={key} className="flex items-center gap-3">
             <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            <div>
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-            </div>
+            <dt className="flex-1 text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
           </div>
         );
       })}
     </dl>
+  );
+}
+
+/**
+ * The 6:30 AM day brief (§10, §11), one flowing paragraph so its five lines fit the 1280×720
+ * hub in three rows, also in presenter mode. Before 6:30 it says when the brief comes.
+ */
+function DayBriefStrip({ state }: { state: AppState }) {
+  const brief = dayBriefView(state);
+  return (
+    <section aria-label="Day brief" aria-live="polite" className="rounded-xl px-4 py-2 ring-1 ring-foreground/10">
+      {/* Real spaces between the parts, so screen readers and copy-paste keep the words apart. */}
+      <p className="text-sm">
+        <Sunrise className="mr-1.5 inline size-4 align-[-3px] text-muted-foreground" aria-hidden />
+        <span className="mr-1 font-semibold">Day brief</span>{' '}
+        {brief ? (
+          <>
+            <span className="mr-1 text-muted-foreground tabular-nums">{brief.time}</span>{' '}
+            <Badge variant={brief.sourceLabel === 'AI' ? 'secondary' : 'outline'} className="mr-2 align-[1px]">
+              {brief.sourceLabel === 'AI' ? <><Sparkles aria-hidden /> AI</> : 'Template'}
+            </Badge>{' '}
+            {brief.lines.map((line, i) => <Fragment key={i}><span className="mr-2">{line}</span>{' '}</Fragment>)}
+          </>
+        ) : (
+          <span className="text-muted-foreground">arrives at 6:30 AM: planned naps, scanners waking up, open patient concerns.</span>
+        )}
+      </p>
+    </section>
   );
 }
 
@@ -154,28 +181,31 @@ export function Hub({ present }: { present: boolean }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Patient phones</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
-            {HERO_PATIENTS.map(({ id, note }) => {
-              const p = state?.patients.find((x) => x.id === id);
-              if (!p) return <Skeleton key={id} className="h-52" />;
-              const path = `/p/${p.token}`;
-              return (
-                <div key={id} className="flex flex-col items-center gap-2 text-center">
-                  {origin ? <QrSvg value={`${origin}${path}`} label={`QR code for ${p.displayName}'s patient page`} /> : <Skeleton className="size-34" />}
-                  <Link href={path} className="flex items-center gap-1 font-medium underline-offset-4 hover:underline">
-                    <Smartphone className="size-4" aria-hidden /> {p.displayName}
-                  </Link>
-                  <span className="text-sm text-muted-foreground">{note}</span>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Patient phones</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-2 gap-3">
+              {HERO_PATIENTS.map(({ id, note }) => {
+                const p = state?.patients.find((x) => x.id === id);
+                if (!p) return <Skeleton key={id} className="h-52" />;
+                const path = `/p/${p.token}`;
+                return (
+                  <div key={id} className="flex flex-col items-center gap-2 text-center">
+                    {origin ? <QrSvg value={`${origin}${path}`} label={`QR code for ${p.displayName}'s patient page`} /> : <Skeleton className="size-34" />}
+                    <Link href={path} className="flex items-center gap-1 font-medium underline-offset-4 hover:underline">
+                      <Smartphone className="size-4" aria-hidden /> {p.displayName}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">{note}</span>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+          {state ? <LiveSummary state={state} present={present} /> : <Skeleton className="w-full flex-1" />}
+        </div>
       </div>
 
-      {state ? <LiveSummary state={state} present={present} /> : <Skeleton className="h-16 w-full" />}
+      {state ? <DayBriefStrip state={state} /> : <Skeleton className="h-16 w-full" />}
 
       <footer className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-muted-foreground">
         <span>Lakeside Imaging is fictional. All names and data are synthetic. {APP_NAME} records decisions; it never controls a scanner.</span>

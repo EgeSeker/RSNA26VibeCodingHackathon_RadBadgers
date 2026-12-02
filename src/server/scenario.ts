@@ -26,6 +26,7 @@
 import { ActionSchema, type Action } from '@/lib/actions';
 import { atLocal, localDate, toMs } from '@/lib/format';
 import type { AppState, ISO, Nap, ScenarioMode } from '@/lib/types';
+import { ensureDayBrief, resetDayBriefForTests } from './day-brief';
 import { getScenario, type Scenario, type ScenarioEvent } from './scenario-files';
 import { setNextEventProvider } from './sim-hooks';
 import { dispatch, getState, subscribe } from './store';
@@ -229,6 +230,9 @@ export function ensureScenarioRunner(): void {
     const s = getState();
     if (s.scenario) { load(s); fireDue(); } else r.scenario = undefined;
   }
+  // The 6:30 AM day brief (src/server/day-brief.ts) rides on this bootstrap, which every
+  // API route calls; it is time-based, so it also runs without a scenario.
+  ensureDayBrief();
 }
 
 /** For tests and the hub: what the runner is doing. */
@@ -250,4 +254,5 @@ export function resetScenarioRunnerForTests(): void {
   g.__scanreadyScenario?.unsubscribe?.();
   delete g.__scanreadyScenario;
   setNextEventProvider(undefined);
+  resetDayBriefForTests();
 }

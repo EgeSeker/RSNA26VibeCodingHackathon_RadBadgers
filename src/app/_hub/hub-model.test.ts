@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import seedJson from '../../../data/seed.json';
 import { fmtTime } from '@/lib/format';
 import type { AppState } from '@/lib/types';
-import { initialScenarioPick, liveSummaryItems, nextBeat, restingScannerCount } from './hub-model';
+import { dayBriefView, initialScenarioPick, liveSummaryItems, nextBeat, restingScannerCount } from './hub-model';
 
 const seed = seedJson as unknown as AppState;
 const at = (hhmm: string) => `2026-12-01T${hhmm}:00-06:00`;
@@ -62,5 +62,27 @@ describe('hub scenario picker and next beat (#21)', () => {
       .toEqual({ time: fmtTime(at('07:48')), label: 'Scheduler books the interpreter', yourClick: true });
     expect(nextBeat({ ...seed, scenario: { name: 'a-day-at-lakeside', mode: 'autoplay', next } })!.yourClick).toBe(false);
     expect(nextBeat({ ...seed, scenario: { name: 'a-day-at-lakeside', mode: 'interactive', next: { ...next, staff: false } } })!.yourClick).toBe(false);
+  });
+});
+
+describe('hub day brief (6:30 AM, §10)', () => {
+  const lines = ['PowerNap plans 3 naps today.', 'CT-ED stays always ready and never naps.'];
+  const morning = { ...seed, clock: { ...seed.clock, now: at('06:45') } };
+
+  it('shows nothing before the brief is stored', () => {
+    expect(seed.brief).toBeUndefined();
+    expect(dayBriefView(seed)).toBeUndefined();
+  });
+
+  it('shows the lines and the time, tagged Template for the fallback and AI for llm or cache', () => {
+    const brief = { lines, source: 'fallback' as const, at: at('06:30') };
+    expect(dayBriefView({ ...morning, brief })).toEqual({ time: fmtTime(at('06:30')), lines, sourceLabel: 'Template' });
+    expect(dayBriefView({ ...morning, brief: { ...brief, source: 'llm' } })!.sourceLabel).toBe('AI');
+    expect(dayBriefView({ ...morning, brief: { ...brief, source: 'cache' } })!.sourceLabel).toBe('AI');
+  });
+
+  it("hides a brief from an earlier sim day until that day's own brief arrives", () => {
+    const nextMorning = { ...seed, clock: { ...seed.clock, now: '2026-12-02T06:10:00-06:00' } };
+    expect(dayBriefView({ ...nextMorning, brief: { lines, source: 'fallback', at: at('06:30') } })).toBeUndefined();
   });
 });

@@ -43,6 +43,7 @@ export function MyScreen() {
 | Fill-or-nap cards | `state.gapDecisions` with ranked `candidates` (`proposedStart` refreshed every tick). Dispatch `slot.backfill { gapDecisionId, patientId }` or `gap.release { gapDecisionId }` |
 | Concerns | `state.concerns`. Sort the board with `compareConcernsForBoard` (`src/lib/rules.ts`). Show the 911 banner only when `concern.emergency` is true |
 | Next scripted beat | `state.scenario?.next` |
+| Day brief | `state.brief` (`DayBrief`: up to five `lines`, `source`, `at`). Stored at 6:30 AM sim time, once per sim day; empty before 6:30 and after `sim.reset`. `source: 'fallback'` is the template; show it as "Template", `llm` / `cache` as "AI". The hub shows it (`dayBriefView` in `src/app/_hub/hub-model.ts`) |
 | Assumptions for numbers | `resolveAssumptions(state.assumptions)` from `src/lib/config.ts`. Bounds for /about inputs: `ASSUMPTION_BOUNDS` |
 | Fixtures before you have live data | `src/lib/fixtures.ts`: T1, T2, T2-offered naps and Elena's gap decision |
 
@@ -51,7 +52,7 @@ export function MyScreen() {
 - **Shambavi:** when `src/ai/fallback.ts` exports `fallbackTriage: TriageFn`, change one line in `src/server/triage.ts`:
   `export { fallbackTriage as triage } from '@/ai/fallback';`
   `safeTriage` keeps guarding it: an invalid result routes to the nurse instead of losing the submission. The live AI call goes in `startAiTriage` in the same file; it already runs after every submission, from both the API and the scenario runner.
-- **Hongkun:** store the day brief and weekly summary with the server-only actions `ai.brief` and `ai.summary`, dispatched from server code with `dispatch` from `src/server/store.ts`. The scenario has a 6:30 AM "Day brief" marker where the brief can fire. `metrics.ts` should read `nap.realizedKwh`, `firstProjectedKwh` for expired offers, exempt decline reasons (`EXEMPT_DECLINE_REASONS`), and `slot.backfilledFrom` for slots rescued.
+- **Hongkun:** the day brief is already stored: `src/server/day-brief.ts` dispatches `ai.brief` with your `templateBrief(state)` when the sim clock is at or past 6:30 AM on a day without a brief (clock loop, the scenario's 6:30 marker, `sim.jump`, after `sim.reset`, with or without a scenario). For the LLM brief (`src/ai/brief.ts`, cached, number-grounded with `src/ai/grounding.ts`), change only `produceBrief` in that file, the one seam: keep storing the template first, start the model call, and when it returns and passes grounding dispatch a second `ai.brief` with `source: 'llm'` or `'cache'` (plus any `nap.veto`), the way `startAiTriage` in `src/server/triage.ts` does for triage. Store the weekly summary with the server-only action `ai.summary`, dispatched from server code with `dispatch` from `src/server/store.ts`. `metrics.ts` should read `nap.realizedKwh`, `firstProjectedKwh` for expired offers, exempt decline reasons (`EXEMPT_DECLINE_REASONS`), and `slot.backfilledFrom` for slots rescued.
 - **Juhi:** reason and refusal sentences are yours (templates from the codes). The hub (`src/app/_hub/`) is workstream A's. Your shared `Header` can replace its header whenever you like.
 
 ## Rules the core enforces, so screens don't have to

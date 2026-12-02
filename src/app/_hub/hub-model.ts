@@ -2,7 +2,7 @@
  * Pure view model for the demo hub (`/`): what the live summary, the "next beat" line
  * and the scenario picker show. No React, so it is unit-tested in hub-model.test.ts.
  */
-import { fmtTime } from '@/lib/format';
+import { fmtTime, localDate } from '@/lib/format';
 import type { AppState } from '@/lib/types';
 
 /** Presenter mode scales every rem-based size on the hub by setting the root font size (#19). */
@@ -44,6 +44,19 @@ export function nextBeat(state: AppState): NextBeat | undefined {
   const sc = state.scenario;
   if (!sc?.next) return undefined;
   return { time: fmtTime(sc.next.at), label: sc.next.label, yourClick: sc.mode === 'interactive' && sc.next.staff };
+}
+
+export interface DayBriefView { time: string; lines: string[]; sourceLabel: 'AI' | 'Template' }
+
+/**
+ * Today's day brief for the hub (§10, stored at 6:30 AM by src/server/day-brief.ts), or
+ * undefined before it exists. A brief from an earlier sim day is not shown. The tag follows
+ * `brief.source`: 'fallback' is the template, 'llm' and 'cache' are AI (as on /impact).
+ */
+export function dayBriefView(state: AppState): DayBriefView | undefined {
+  const b = state.brief;
+  if (!b || localDate(b.at) !== localDate(state.clock.now)) return undefined;
+  return { time: fmtTime(b.at), lines: b.lines.slice(0, 5), sourceLabel: b.source === 'fallback' ? 'Template' : 'AI' };
 }
 
 /**
