@@ -7,7 +7,11 @@
  *     scripted submission show the baked AI result (ai.source 'cache');
  * plus the gate that refuses results that would break the scripted day, the preflight,
  * and the plain-Node entry (the @/ alias hook in scripts/ts-paths.ts).
- * The model is replaced by a fake `call` behind the real aiTriage (cache, guards, cacheSet).
+ * The same for the 6:30 AM day brief and the 7:05 PM weekly summary: their inputs are the ones
+ * the server's hooks build, a full bake (in rounds, the summary last) is preloaded by a fresh
+ * app, and a brief whose veto removes a scripted nap is refused.
+ * The model is replaced by a fake `call` behind the real aiTriage / aiBrief / aiSummary
+ * (cache, guards, cacheSet).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -17,7 +21,10 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TriageInput } from '@/lib/actions';
 import { localHHmm } from '@/lib/format';
+import { aiBrief, type BriefInput, type BriefLlm } from '@/ai/brief';
 import { cacheEntries, cacheKey, resetCacheForTests } from '@/ai/cache';
+import { aiSummary, type SummaryLlm } from '@/ai/summary';
+import type { SummaryInput } from '@/ai/summary-template';
 import { aiTriage, type TriageLlm } from '@/ai/triage';
 import { stopClockLoop } from '@/server/clock';
 import { resetScenarioRunnerForTests } from '@/server/scenario';
@@ -72,6 +79,41 @@ function fakeLlm(input: TriageInput, opts: { dropInterpreter?: boolean } = {}): 
 const fakeRunner = (opts: { dropInterpreter?: boolean } = {}): lib.TriageRunner =>
   (input) => aiTriage(input, { live: () => true, call: async (i) => fakeLlm(i, opts) });
 
+/** A stand-in brief: five grounded lines, and optionally a veto of Marcus's lunch nap (accepted by a scripted step at 12:20). */
+function fakeBrief(i: BriefInput, opts: { vetoLunch?: boolean } = {}): BriefLlm {
+  return {
+    lines: [
+      `FAKE LLM: PowerNap plans ${i.plannedNapCount} naps today, about ${i.plannedKwhTotal} kWh projected.`,
+      `Scanners waking from last night are ready by ${i.wakingFromOvernight[0].readyAt}.`,
+      `${i.alwaysReady[0]} stays always ready.`,
+      `${i.openConcernCount} patient concerns are open; the first is due by ${i.firstResolveBy}.`,
+      // A kept veto must be named in a line (src/ai/brief.ts guardBrief).
+      opts.vetoLunch ? 'MR-2 stays ready over lunch today.' : 'Check the card before accepting a nap after a long exam.',
+    ],
+    vetoes: opts.vetoLunch ? [{ napId: 'nap-MR-2-slot-marcus', mode: 'veto', reason: 'Keep MR-2 ready over lunch.' }] : [],
+  };
+}
+
+function fakeSummary(i: SummaryInput): SummaryLlm {
+  return {
+    care: `FAKE LLM: ${i.care.slotsRescued} freed slots were filled in ${i.days} days.`,
+    cost: `Finished naps saved ${i.cost.savedKwh} kWh at $${i.cost.usdPerKwh} per kWh.`,
+    carbon: `That avoided ${i.carbon.savedKgCo2} kg CO2 at ${i.carbon.kgCo2PerKwh} kg CO2 per kWh.`,
+    actions: ['Review declined cards.', 'Adopt the top prep tip.', 'Remind patients to send concerns early.'],
+    prepSuggestions: i.topCategories.slice(0, 3).map((t) => ({ category: t.category, text: `Tell us before your visit about ${t.label.toLowerCase()}.` })),
+  };
+}
+
+/** The real aiBrief / aiSummary (cache, guards, cacheSet) with the network call replaced. */
+const fakeTextRunner = (opts: { vetoLunch?: boolean } = {}): lib.TextRunner => async (job) => {
+  if (job.job === 'brief') {
+    const r = await aiBrief(job.input as BriefInput, job.at, { live: () => true, call: async (i) => fakeBrief(i, opts) });
+    return r && { source: r.brief.source === 'llm' ? 'llm' : 'cache', brief: r };
+  }
+  const s = await aiSummary(job.input as SummaryInput, job.at, { live: () => true, call: async (i) => fakeSummary(i) });
+  return s && { source: s.source === 'llm' ? 'llm' : 'cache', summary: s };
+};
+
 beforeEach(() => {
   resetStoreForTests();
   resetScenarioRunnerForTests();
@@ -102,6 +144,20 @@ describe('collecting the scripted inputs', () => {
     expect(submissions[0].label).toMatch(/^Elena M\./);
     // One call per distinct input: Elena's message is the same in both scenarios.
     expect(lib.jobsFrom(submissions).map((j) => j.input.text)).toEqual([ELENA_TEXT, MARCUS_TEXT]);
+  }, 60_000);
+
+  it('records the day brief and weekly summary inputs the server builds, with the keys the app looks up', async () => {
+    const { texts, errors } = await lib.collectScriptedSubmissions();
+    expect(errors).toEqual([]);
+    expect(texts.map((t) => `${t.scenario} ${t.job} ${localHHmm(t.at)}`)).toEqual([
+      'a-day-at-lakeside brief 06:30', 'a-day-at-lakeside summary 19:05', 'no-standby brief 06:30',
+    ]);
+    expect(texts.map((t) => t.key)).toEqual(texts.map((t) => cacheKey(t.job, t.input)));
+    expect(seen.lookups.filter((k) => !k.startsWith('triage:'))).toEqual(texts.map((t) => t.key));
+    // Nothing is baked yet, so the template stands everywhere.
+    expect(texts.map((t) => t.after.source)).toEqual(['fallback', undefined, 'fallback']);
+    // Both scenarios have the same morning: one brief call for two replays.
+    expect(lib.textJobsFrom(texts).map((j) => `${j.job} ${j.texts.length}`)).toEqual(['brief 2', 'summary 1']);
   }, 60_000);
 });
 
@@ -166,6 +222,62 @@ describe('the baked file', () => {
     expect(problems).toHaveLength(2);
     expect(problems[0]).toMatch(/07:40 "Elena M\..*": concerns show fallback, fallback instead of the baked AI result/);
   }, 60_000);
+
+  it('bakes the day brief and weekly summary too, the summary last, and a fresh app shows them from the file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bake-ai-'));
+    try {
+      const bake = await lib.bakeScripted({ triage: fakeRunner(), text: fakeTextRunner() });
+      expect(bake.failed).toEqual([]);
+      // Round 1: triage and the brief; round 2: the summary, collected from a replay that already uses them.
+      expect(bake.rounds.map((r) => [r.round, r.triage.length, r.texts.map((t) => t.job).join(',')])).toEqual([[1, 2, 'brief'], [2, 0, 'summary']]);
+      expect(await lib.verifyBakedDemo(undefined, { texts: true })).toEqual([]);
+
+      const keys = [...bake.jobs.map((j) => j.key), ...bake.textJobs.map((j) => j.key)];
+      const text = lib.serializeCache(cacheEntries());
+      expect(lib.checkSerialized(text, keys)).toEqual([]);
+      expect(Object.keys(JSON.parse(text))).toEqual([...keys].sort());   // no stale entries from earlier rounds
+      mkdirSync(join(dir, 'data'));
+      lib.writeCacheFile(join(dir, 'data', 'ai-cache.json'), text);
+
+      resetCacheForTests();
+      resetStoreForTests();
+      resetScenarioRunnerForTests();
+      vi.doUnmock('@/ai/cache');
+      vi.doUnmock('@/server/triage');
+      vi.resetModules();
+      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+      let app: typeof lib;
+      let store: typeof import('@/server/store');
+      try {
+        app = await import('./bake-ai-lib');
+        store = await import('@/server/store');
+      } finally {
+        cwd.mockRestore();
+      }
+      const replay = await app.collectScriptedSubmissions(['a-day-at-lakeside']);
+      expect(replay.errors).toEqual([]);
+      expect(replay.texts.map((t) => `${t.job} ${t.after.source}`)).toEqual(['brief cache', 'summary cache']);
+      const s = store.getState();
+      expect(s.brief?.lines[0]).toMatch(/^FAKE LLM: /);
+      expect(s.weeklySummary).toMatchObject({ source: 'cache', care: expect.stringMatching(/^FAKE LLM: /) });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it('is refused when a baked brief vetoes a nap that a scripted step accepts', async () => {
+    const bake = await lib.bakeScripted({ scenarios: ['a-day-at-lakeside'], triage: fakeRunner(), text: fakeTextRunner({ vetoLunch: true }) });
+    expect(bake.failed).toEqual([]);
+    const problems = await lib.verifyBakedDemo(['a-day-at-lakeside'], { texts: true });
+    expect(problems.some((p) => p.startsWith('a-day-at-lakeside 12:20 "MR-2 lunch nap'))).toBe(true);
+  }, 120_000);
+
+  it('checks each kind of entry by its key when writing', () => {
+    const text = lib.serializeCache({ 'brief:a': { lines: ['x'], vetoes: [] }, 'summary:b': { care: 'x' } });
+    expect(lib.checkSerialized(text, ['brief:a', 'summary:b'])).toEqual([
+      expect.stringMatching(/^summary:b does not parse as a weekly summary/),
+    ]);
+  });
 
   it('is written with sorted keys, in the { key: result } shape the cache preloads', () => {
     const text = lib.serializeCache({ 'triage:b': { x: 1 }, 'triage:a': { y: 2 } });

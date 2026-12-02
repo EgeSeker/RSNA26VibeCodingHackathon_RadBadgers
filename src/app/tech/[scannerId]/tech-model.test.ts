@@ -40,6 +40,19 @@ describe('tech console', () => {
     expect(savedSoFarKwh(nap, scanner(s, 'MR-2'), s.clock.now)).toBeCloseTo(4.013, 2);
   });
 
+  it('a gap whose nap the day brief vetoed shows "Removed by the day brief" until the gap ends', () => {
+    const napId = 'nap-MR-1-MR-1-1201-1300';
+    let s = apply(seedAt('06:30'), { type: 'nap.veto', napId, mode: 'veto', reason: 'The exam before may run long.' }, 'ai').state;
+    for (const t of ['11:50', '12:10', '12:59']) {
+      s = advanceTo(s, t);
+      const view = consoleView(s, scanner(s, 'MR-1'), s.clock.now);
+      expect(view.kind, t).toBe('vetoed');
+      if (view.kind === 'vetoed') expect(view).toMatchObject({ nap: { id: napId }, gapEnd: '2026-12-01T13:00:00-06:00' });
+    }
+    s = advanceTo(s, '13:05');
+    expect(consoleView(s, scanner(s, 'MR-1'), s.clock.now).kind).not.toBe('vetoed');
+  });
+
   it('CT-ED is always ready: no card, a calm explanation instead (T7)', () => {
     const s = seedAt('10:00');
     const view = consoleView(s, scanner(s, 'CT-ED'), s.clock.now);

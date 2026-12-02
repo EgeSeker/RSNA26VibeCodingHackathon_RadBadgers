@@ -7,9 +7,9 @@
  */
 import { withCostAndCarbon } from '@/engine/metrics';
 import type { Assumptions } from '@/lib/config';
-import { fmtKgCo2, fmtKwh, fmtTime, fmtUsd } from '@/lib/format';
+import { fmtKgCo2, fmtKwh, fmtTime, fmtUsd, toMs } from '@/lib/format';
 import type {
-  AppState, ConcernCategory, Confidence, DeclineReason, Modality, Nap, NapRefusal, Scanner,
+  AppState, ConcernCategory, Confidence, DeclineReason, ISO, Modality, Nap, NapRefusal, Scanner, Slot,
 } from '@/lib/types';
 
 /** 'MRI 2 · 3T' → 'MRI 2'. */
@@ -171,6 +171,46 @@ export function savingsLine(s: Savings, verb = 'Saves about'): string {
 }
 
 export const MAGNET_LINE = 'Magnet is always ON — MR safety zones unchanged';
+
+// ── Naps the day brief removed (nap.veto, §10) ──────────────────────────────
+
+const BUSY: ReadonlySet<Slot['status']> = new Set(['scheduled', 'arrived', 'in_progress']);
+
+export interface StandingVeto { nap: Nap; gapEnd: ISO }
+
+/**
+ * Naps on this scanner that the day brief vetoed (status `vetoed`) whose gap still stands: the
+ * exam after it is still on the schedule. The engine never re-plans a vetoed gap and records no
+ * refusal for it, so these are the gap's "Why not?" on /day and /tech (§13). Once that exam is
+ * cancelled or moved, the engine plans the new, longer gap under another id and the old veto
+ * no longer explains anything. Soonest first.
+ */
+export function standingVetoes(state: AppState, scannerId: string): StandingVeto[] {
+  return state.naps
+    .filter((n) => n.scannerId === scannerId && n.status === 'vetoed')
+    .flatMap((nap): StandingVeto[] => {
+      const next = nap.nextSlotId ? state.slots.find((s) => s.id === nap.nextSlotId) : undefined;
+      if (nap.nextSlotId && (!next || !BUSY.has(next.status))) return [];
+      return [{ nap, gapEnd: next?.start ?? nap.readyAt }];
+    })
+    .sort((a, b) => toMs(a.nap.napStart) - toMs(b.nap.napStart));
+}
+
+/** Engine codes that say why a nap was at risk (L3 confidence): the reasons a brief may veto for. */
+const VETO_CONTEXT = ['conf_overrun_risk', 'conf_inpatient_hours', 'conf_new_gap'];
+
+/**
+ * "Why not?" for a gap whose nap the day brief removed: 'Removed by the day brief', then the
+ * engine's own risk sentences for that nap. Reason codes only, like every card line (§7.6, §10:
+ * explanations on cards come from engine reason codes); the brief's own words are on the hub,
+ * whose guard makes it name the scanner, and the veto's reason is in the action log.
+ */
+export function vetoSentences(nap: Nap, scanner: Scanner): string[] {
+  const ctx = { scanner, nap };
+  return ['brief_veto', ...nap.reasons.filter((c) => VETO_CONTEXT.includes(c))]
+    .map((c) => reasonSentence(c, ctx))
+    .filter((s): s is string => !!s);
+}
 
 /** "Why not?" sentence for a gap with no offer (§7.3). */
 export function refusalSentence(r: NapRefusal, scanner: Scanner, a: Pick<Assumptions, 'MIN_NAP_MIN' | 'MIN_SAVED_KWH'>): string {

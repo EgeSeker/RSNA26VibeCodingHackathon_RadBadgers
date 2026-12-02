@@ -72,7 +72,7 @@ Owns `src/engine/metrics.ts`, `src/app/impact`, `src/app/about`, `src/ai/{brief,
 - [ ] `/impact`: counters, leaderboard (CT-ED exempt), Care · Cost · Carbon
 - [ ] `/about`: how it works, editable assumptions, sources, limits, "simulated" statement
 - [ ] Trends and prep suggestions with Adopt (P1-13)
-- [ ] Day brief and weekly summary with number grounding and template fallback
+- [x] Day brief and weekly summary with number grounding and template fallback
 - [ ] What-if projection (P1-17)
 - [ ] `docs/DECISIONS.md`, `docs/BUILD_LOG.md`, README checklist (§15), maintain `docs/PITCH.md`
 - [ ] Video: script, record Tue evening at 1280×720, re-record Wed only if needed

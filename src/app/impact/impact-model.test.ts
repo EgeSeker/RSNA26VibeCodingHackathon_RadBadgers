@@ -112,6 +112,16 @@ describe('trends tab', () => {
     expect(impactViews(storedTemplate).trends.summary.care).not.toBe('old');
   });
 
+  it('shows a stored AI summary only while its numbers match the screen, else the live template (rule 7)', () => {
+    const t = impactViews(SEED).trends;
+    const ai = { ...SEED, weeklySummary: { ...t.summary, source: 'llm' as const } };
+    expect(impactViews(ai).trends.sourceLabel).toBe('AI');
+    const stale = { ...SEED, weeklySummary: { ...t.summary, cost: 'Finished naps saved 12,345.6 kWh.', source: 'llm' as const } };
+    expect(impactViews(stale).trends).toMatchObject({ sourceLabel: 'Template', summary: { source: 'fallback' } });
+    const repriced = { ...ai, assumptions: { ...SEED.assumptions, ELECTRICITY_USD_PER_KWH: 0.2 } };
+    expect(impactViews(repriced).trends.sourceLabel).toBe('Template');
+  });
+
   it('draws the top 6 categories over 7 days, largest first, and folds the rest', () => {
     const t = impactViews(SEED).trends;
     expect(t.categories.length).toBeLessThanOrEqual(6);

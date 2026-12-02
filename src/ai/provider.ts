@@ -57,7 +57,8 @@ export async function structuredCall<S extends z.ZodType>(call: StructuredCall<S
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) console.warn(`[ai:${call.job}] no valid API key; using the fallback`);
     else if (err instanceof Anthropic.RateLimitError) console.warn(`[ai:${call.job}] rate limited; using the fallback`);
-    else if (err instanceof Anthropic.APIError) console.warn(`[ai:${call.job}] API error ${err.status}; using the fallback`);
+    // A connection error or timeout is an APIError with no HTTP status: name it instead.
+    else if (err instanceof Anthropic.APIError) console.warn(`[ai:${call.job}] API error ${err.status ?? err.name}; using the fallback`);
     else console.warn(`[ai:${call.job}] call failed (${err instanceof Error ? err.message : 'unknown'}); using the fallback`);
     return null;
   }

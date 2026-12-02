@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { inputNumbers, isGrounded, ungroundedNumbers, writtenNumbers } from './grounding';
+import {
+  inputNumbers, inputTimes, isGrounded, isGroundedWithTimes, ungroundedNumbers, ungroundedTimesAndNumbers, writtenNumbers, writtenTimes,
+} from './grounding';
 
 describe('writtenNumbers', () => {
   it('reads plain, decimal, comma-grouped, dollar and percent numbers', () => {
@@ -37,5 +39,45 @@ describe('grounding', () => {
     expect(ungroundedNumbers('Saved 12 kWh and 9.1 kWh.', input)).toEqual(['12', '9.1']);
     expect(isGrounded(['Saved 9.0 kWh.', 'Capture 90%.'], input)).toBe(false);
     expect(isGrounded(['Saved 9.0 kWh.', 'Capture 83%.'], input)).toBe(true);
+  });
+});
+
+describe('clock times (the day brief)', () => {
+  const input = { now: '6:30 AM', naps: [{ napStart: '12:22 PM', readyAt: '1:55 PM', projectedKwh: 10.5, wakeMin: 20 }] };
+
+  it('reads 12-hour times with or without AM/PM, and not ratios or decimals', () => {
+    expect(writtenTimes('From 12:22 PM to 1:55pm, then 6:30 a.m. and 1:35')).toEqual([
+      { raw: '12:22 PM', hm: '12:22', ampm: 'PM' },
+      { raw: '1:55pm', hm: '1:55', ampm: 'PM' },
+      { raw: '6:30 a.m.', hm: '6:30', ampm: 'AM' },
+      { raw: '1:35', hm: '1:35' },
+    ]);
+    expect(writtenTimes('ratio 3:1, 10.5 kWh, 13:45, 1:555')).toEqual([]);
+    expect([...inputTimes(input)].sort()).toEqual(['12:22 PM', '1:55 PM', '6:30 AM']);
+  });
+
+  it('grounds a time only when the input writes the same time', () => {
+    expect(ungroundedTimesAndNumbers('Standby from 12:22 PM, ready 1:55 PM, about 10.5 kWh.', input)).toEqual([]);
+    expect(ungroundedTimesAndNumbers('Ready 1:55 AM.', input)).toEqual(['1:55 AM']);
+    expect(ungroundedTimesAndNumbers('Ready 2:05 PM.', input)).toEqual(['2:05 PM']);
+    expect(ungroundedTimesAndNumbers('Ready by 1:55.', input)).toEqual([]);
+    // Without the time check, "12:22" would be the numbers 12 and 22, which the input does not hold.
+    expect(ungroundedNumbers('Standby from 12:22 PM.', input)).toEqual(['12', '22']);
+  });
+
+  it('never grounds a 24-hour time, and refuses every time when the input has none', () => {
+    expect(ungroundedTimesAndNumbers('Ready at 13:55.', input)).toEqual(['13:55']);
+    // The weekly summary's input holds numbers only: "4:00" is a made-up time, not the numbers 4 and 0.
+    const numbersOnly = { slotsRescued: 4, usdPerKwh: 0.13 };
+    expect(isGrounded(['Review the cards at 4:00 on Friday.'], numbersOnly)).toBe(true);
+    expect(ungroundedTimesAndNumbers('Review the cards at 4:00 on Friday.', numbersOnly)).toEqual(['4:00']);
+    expect(ungroundedTimesAndNumbers('Review the cards at 16:00.', numbersOnly)).toEqual(['16:00']);
+    expect(ungroundedTimesAndNumbers('4 slots rescued, on MR-1: 0.13 per kWh.', numbersOnly)).toEqual([]);
+  });
+
+  it('still checks the other numbers in the text', () => {
+    expect(ungroundedTimesAndNumbers('Standby from 12:22 PM saves 11.0 kWh, wake takes 20 min.', input)).toEqual(['11.0']);
+    expect(isGroundedWithTimes(['At 6:30 AM: wake takes 20 min.', 'Ready 1:55 PM.'], input)).toBe(true);
+    expect(isGroundedWithTimes(['At 6:30 AM: wake takes 25 min.'], input)).toBe(false);
   });
 });
