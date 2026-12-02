@@ -67,61 +67,61 @@ At 11:05 Marcus writes that he panicked in his last MRI.
 A nurse takes it and records a comfort plan: ten extra minutes.
 
 17
-00:01:27.653 --> 00:01:36.593
-Watch the day board: MRI 2's lunch nap now wakes at 1:25 instead of 1:35, ready ten minutes earlier for a prepared patient.
+00:01:27.653 --> 00:01:36.416
+Watch the day board: MRI 2's lunch nap is now ready at 1:45 instead of 1:55, ten minutes earlier for a prepared patient.
 
 18
-00:01:36.973 --> 00:01:37.879
+00:01:36.796 --> 00:01:37.702
 That is the link.
 
 19
-00:01:39.943 --> 00:01:41.336
+00:01:39.766 --> 00:01:41.159
 Safety is built in.
 
 20
-00:01:42.343 --> 00:01:44.328
+00:01:42.166 --> 00:01:44.151
 The ED CT never naps.
 
 21
-00:01:44.743 --> 00:01:50.112
+00:01:44.566 --> 00:01:49.935
 At 12:10 CT 2 could rest, but one CT must stay ready, and it says why.
 
 22
-00:01:50.492 --> 00:01:56.100
+00:01:50.315 --> 00:01:55.923
 A STAT head CT at 12:40 goes straight to CT 2 while CT 1 keeps resting.
 
 23
-00:01:56.480 --> 00:01:59.620
+00:01:56.303 --> 00:01:59.443
 Patient delays caused by PowerNap: zero.
 
 24
-00:02:00.570 --> 00:02:10.762
+00:02:00.393 --> 00:02:10.585
 By evening: 12.2 kilowatt-hours saved from daytime naps, one slot rescued, and five scanners tucked in for the night, counted only when they finish.
 
 25
-00:02:11.142 --> 00:02:17.666
+00:02:10.965 --> 00:02:17.489
 Care, cost, carbon, in one report, with a leaderboard of scanners, never people.
 
 26
-00:02:18.046 --> 00:02:23.789
+00:02:17.869 --> 00:02:23.612
 The top concern this week was claustrophobia; one click adds a prep tip to every patient's page.
 
 27
-00:02:24.739 --> 00:02:29.572
+00:02:24.562 --> 00:02:29.395
 Everything here is simulated: the patients, the power draw, the week.
 
 28
-00:02:29.952 --> 00:02:33.775
+00:02:29.775 --> 00:02:33.598
 ScanReady never controls a scanner; it records the decision.
 
 29
-00:02:34.155 --> 00:02:35.795
+00:02:33.978 --> 00:02:35.618
 Energy dollars are modest.
 
 30
-00:02:36.555 --> 00:02:41.490
+00:02:36.378 --> 00:02:41.313
 The case is carbon at no capital cost, rescued slots, and fewer surprises.
 
 31
-00:02:41.870 --> 00:02:48.273
+00:02:41.693 --> 00:02:48.096
 Next: a pilot with metered scanners, a feed from the RIS, and vendor low-power modes.
