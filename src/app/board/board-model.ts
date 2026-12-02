@@ -4,7 +4,7 @@
  */
 import { isOverdue } from '@/engine/readiness';
 import { STAFF_BY_ROLE } from '@/lib/config';
-import { fmtDay, fmtDuration, fmtTime, localDate, minutesBetween, toMs } from '@/lib/format';
+import { addDays, fmtDay, fmtDuration, fmtTime, localDate, minutesBetween, toMs } from '@/lib/format';
 import { compareConcernsForBoard } from '@/lib/rules';
 import {
   SLOT_FREEING_OUTCOMES, type Concern, type ConcernCategory, type ConcernSeverity, type ISO, type ResolutionOutcome, type Role,
@@ -93,6 +93,19 @@ export function countdownText(resolveBy: ISO, now: ISO): string {
 /** '2:10 PM' for a slot on the same day as `now`, else 'Thu, Dec 3 · 10:30 AM' (rebooked slots). */
 export function slotTimeText(slotStart: ISO, now: ISO): string {
   return localDate(slotStart) === localDate(now) ? fmtTime(slotStart) : `${fmtDay(slotStart)} · ${fmtTime(slotStart)}`;
+}
+
+/**
+ * When a past event happened, for a card line: '3:05 PM' today, 'yesterday 3:05 PM', else
+ * 'Sat, Nov 28, 3:05 PM'. Seeded concerns resolved on an earlier day would otherwise read
+ * like a time later today.
+ */
+export function stampText(iso: ISO, now: ISO): string {
+  const day = localDate(iso);
+  const today = localDate(now);
+  if (day === today) return fmtTime(iso);
+  if (day === addDays(today, -1)) return `yesterday ${fmtTime(iso)}`;
+  return `${fmtDay(iso)}, ${fmtTime(iso)}`;
 }
 
 /** 'in 3 h 5 min' / 'started 10 min ago'. */

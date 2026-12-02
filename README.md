@@ -18,7 +18,10 @@ House rule: **fill the slot if you can, nap the scanner if you can't, and never 
 
 ## Demo
 
-*TBD: 60-second GIF and link to the submission video.*
+![Marcus's heads-up moves MRI 2's wake-up 10 minutes earlier: phone, concerns board, day board, tech console (60 s, simulated data)](docs/media/marcus-flow.gif)
+
+- **Video draft** (2:52, synthetic voice, simulated data): [docs/media/demo-video-draft.webm](docs/media/demo-video-draft.webm) with captions in [demo-video-draft.vtt](docs/media/demo-video-draft.vtt). It follows [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) beat by beat.
+- **Screenshots** of every beat at its sim time: [docs/media/](docs/media/), with how they were made in [docs/media/README.md](docs/media/README.md).
 
 Play the scripted day yourself (under three minutes at 300×, no network needed):
 

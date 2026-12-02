@@ -128,7 +128,7 @@ export function NapCard({
 
   return (
     <Card className={cn('border-2', active ? 'border-indigo-500' : 'border-indigo-200', nap.status === 'planned' && 'opacity-90')}>
-      <CardContent className="flex flex-col gap-4 px-6 pt-1">
+      <CardContent className="flex flex-col gap-3 px-6 pt-1">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-2 text-base font-semibold tracking-wide text-indigo-800">
