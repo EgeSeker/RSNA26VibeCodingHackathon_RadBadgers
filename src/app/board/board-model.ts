@@ -4,7 +4,7 @@
  */
 import { isOverdue } from '@/engine/readiness';
 import { STAFF_BY_ROLE } from '@/lib/config';
-import { fmtDuration, minutesBetween, toMs } from '@/lib/format';
+import { addDays, fmtDay, fmtDuration, fmtTime, localDate, minutesBetween, toMs } from '@/lib/format';
 import { compareConcernsForBoard } from '@/lib/rules';
 import {
   SLOT_FREEING_OUTCOMES, type Concern, type ConcernCategory, type ConcernSeverity, type ISO, type ResolutionOutcome, type Role,
@@ -88,6 +88,19 @@ export function minutesLeft(resolveBy: ISO, now: ISO): number {
 export function countdownText(resolveBy: ISO, now: ISO): string {
   const m = minutesLeft(resolveBy, now);
   return m > 0 ? `${fmtDuration(m)} left` : m === 0 ? 'due now' : `overdue ${fmtDuration(-m)}`;
+}
+
+/**
+ * When a past event happened, for a card line: '3:05 PM' today, 'yesterday 3:05 PM', else
+ * 'Sat, Nov 28, 3:05 PM'. Seeded concerns resolved on an earlier day would otherwise read
+ * like a time later today.
+ */
+export function stampText(iso: ISO, now: ISO): string {
+  const day = localDate(iso);
+  const today = localDate(now);
+  if (day === today) return fmtTime(iso);
+  if (day === addDays(today, -1)) return `yesterday ${fmtTime(iso)}`;
+  return `${fmtDay(iso)}, ${fmtTime(iso)}`;
 }
 
 /** 'in 3 h 5 min' / 'started 10 min ago'. */

@@ -17,7 +17,7 @@ import { fmtDay, fmtTime } from '@/lib/format';
 import { ROLES, type AppState, type Concern, type Role } from '@/lib/types';
 import {
   CATEGORY_LABEL, COLUMNS, COLUMN_LABEL, FILTERS, FILTER_LABEL, OUTCOME_LABEL, ROLE_LABEL,
-  boardColumns, boardCounts, countdownText, matchesFilter, minutesLeft, needsAttention, timeToScanText,
+  boardColumns, boardCounts, countdownText, matchesFilter, minutesLeft, needsAttention, stampText, timeToScanText,
   type Column, type Filter,
 } from './board-model';
 import { SeverityChip, SourceChip } from './chips';
@@ -219,7 +219,7 @@ function ConcernCard({ concern: c, state, column, actor, dispatch, onOpen }: {
                 +{c.resolution.extraSetupMin} min setup
               </span>
             )}
-            <span className="text-muted-foreground">by {c.resolution.by} · {fmtTime(c.resolution.at)}</span>
+            <span className="text-muted-foreground">by {c.resolution.by} · {stampText(c.resolution.at, now)}</span>
           </p>
         )}
         {c.reply && <p className="mt-0.5 text-green-800">Reply sent by {c.reply.approvedBy}</p>}

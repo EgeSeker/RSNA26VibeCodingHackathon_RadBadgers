@@ -4,7 +4,7 @@
   "events": [
     {
       "at": "06:30", "actor": "scenario", "staff": false,
-      "label": "Day brief: MR-1 is waking from its overnight standby (T6); CT-ED stays always ready"
+      "label": "Day brief: MR-1 is waking from its overnight standby; CT-ED stays always ready"
     },
     {
       "at": "07:40", "actor": "patient", "staff": false,
@@ -81,7 +81,7 @@
     },
     {
       "at": "10:15", "actor": "Omar F.", "staff": true,
-      "label": "MR-2 leftover gap 10:15–10:50 AM: Omar F. taps the eco nap (T3, 1.4 kWh)",
+      "label": "MR-2 leftover gap 10:15–10:50 AM: Omar F. taps the eco nap (1.4 kWh)",
       "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "at": "current" } } }
     },
     {
@@ -105,7 +105,7 @@
     },
     {
       "at": "11:20", "actor": "Dana K.", "staff": true,
-      "label": "Comfort plan, +10 min setup: the lunch nap's ready time moves from 1:55 to 1:45 PM (T1 → T2)",
+      "label": "Comfort plan, +10 min setup: the lunch nap's ready time moves from 1:55 to 1:45 PM",
       "action": {
         "type": "concern.resolve", "concernId": { "$concern": { "patientId": "pt-marcus", "category": "claustrophobia_anxiety" } },
         "outcome": "plan_in_place", "note": "Comfort plan: music, eye mask, extra time to settle.", "extraSetupMin": 10, "by": "Dana K."
@@ -113,7 +113,7 @@
     },
     {
       "at": "12:00", "actor": "Omar F.", "staff": true,
-      "label": "CT-1 midday gap: shutdown nap (T5, 1.8 kWh)",
+      "label": "CT-1 midday gap: shutdown nap (1.8 kWh)",
       "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "CT-1", "at": "current" } } }
     },
     {
@@ -122,7 +122,7 @@
     },
     {
       "at": "12:20", "actor": "Omar F.", "staff": true,
-      "label": "MR-2 lunch nap offered and accepted: standby 12:22 PM, wake 1:25 PM, ready 1:45 PM (T2)",
+      "label": "MR-2 lunch nap offered and accepted: standby 12:22 PM, wake 1:25 PM, ready 1:45 PM",
       "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "at": "current" } } }
     },
     {
@@ -136,7 +136,7 @@
     },
     {
       "at": "19:00", "actor": "Omar F.", "staff": true,
-      "label": "Tuck-in: MR-1 standby overnight (T6)",
+      "label": "Tuck-in: MR-1 standby overnight",
       "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-1", "kind": "overnight", "at": "current" } } }
     },
     {

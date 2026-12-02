@@ -5,7 +5,7 @@
   "events": [
     {
       "at": "06:30", "actor": "scenario", "staff": false,
-      "label": "Day brief: MR-1 is waking from its overnight standby (T6); CT-ED stays always ready"
+      "label": "Day brief: MR-1 is waking from its overnight standby; CT-ED stays always ready"
     },
     {
       "at": "07:40", "actor": "patient", "staff": false,
@@ -55,7 +55,7 @@
     },
     {
       "at": "10:15", "actor": "Omar F.", "staff": true,
-      "label": "MR-2 gap 10:15–11:30 AM: eco nap, 5.4 kWh (T8: eco beats standby by the 10% rule)",
+      "label": "MR-2 gap 10:15–11:30 AM: eco nap, 5.4 kWh (eco beats standby by the 10% rule)",
       "action": { "type": "nap.accept", "napId": { "$nap": { "scannerId": "MR-2", "at": "current" } } }
     },
     {

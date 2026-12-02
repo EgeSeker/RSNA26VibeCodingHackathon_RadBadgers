@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, at, ELENA_TEXT, ELENA_TOKEN, MARCUS_TEXT, MARCUS_TOKEN, seedAt } from '@/server/test-helpers';
-import { boardColumns, boardCounts, columnOf, countdownText, matchesFilter, timeToScanText } from './board-model';
+import { boardColumns, boardCounts, columnOf, countdownText, matchesFilter, stampText, timeToScanText } from './board-model';
 
 describe('board model', () => {
   it('maps statuses to the four columns (escalated: by assignee)', () => {
@@ -17,6 +17,13 @@ describe('board model', () => {
     expect(countdownText(at('08:30'), at('08:30'))).toBe('due now');
     expect(countdownText(at('08:30'), at('08:42'))).toBe('overdue 12 min');
     expect(timeToScanText(at('14:10'), at('11:05'))).toBe('in 3 h 5 min');
+  });
+
+  it('stamps an earlier day so a seeded resolution never reads as later today', () => {
+    expect(stampText(at('07:48'), at('07:41'))).toBe('7:48 AM');
+    expect(stampText(at('15:05', '2026-11-30'), at('07:41'))).toBe('yesterday 3:05 PM');
+    expect(stampText(at('23:59', '2026-11-30'), at('00:00'))).toBe('yesterday 11:59 PM');
+    expect(stampText(at('09:15', '2026-11-28'), at('07:41'))).toBe('Sat, Nov 28, 9:15 AM');
   });
 
   it("Marcus's flow by hand: New → Assigned (Mine for the nurse) → Resolved with +10 min", () => {

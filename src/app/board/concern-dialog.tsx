@@ -17,7 +17,7 @@ import { EXTRA_SETUP_OPTIONS, FREE_TEXT_MAX, STAFF_BY_ROLE } from '@/lib/config'
 import { fmtTime } from '@/lib/format';
 import { RESOLUTION_OUTCOMES, ROLES, type AppState, type Concern, type ResolutionOutcome, type Role } from '@/lib/types';
 import {
-  CATEGORY_LABEL, OUTCOME_LABEL, ROLE_LABEL, SAFETY_CATEGORIES, countdownText, freesSlot,
+  CATEGORY_LABEL, OUTCOME_LABEL, ROLE_LABEL, SAFETY_CATEGORIES, countdownText, freesSlot, stampText,
 } from './board-model';
 import { SeverityChip, SourceChip } from './chips';
 
@@ -141,7 +141,7 @@ export function ConcernDialog({ concern: c, state, role, dispatch, onClose }: {
             <section className="space-y-1.5">
               <h3 className="font-semibold">Reply to the patient {c.language === 'es' ? '(Spanish)' : ''}</h3>
               {c.reply && (
-                <p className="text-green-800">Sent at {fmtTime(c.reply.at)} (approved by {c.reply.approvedBy}). You can edit and send again.</p>
+                <p className="text-green-800">Sent {stampText(c.reply.at, now)} (approved by {c.reply.approvedBy}). You can edit and send again.</p>
               )}
               <Textarea value={reply} maxLength={FREE_TEXT_MAX} rows={2} className="text-sm"
                 onChange={(e) => setReply(e.target.value)} aria-label="Reply text" />
@@ -201,7 +201,7 @@ export function ConcernDialog({ concern: c, state, role, dispatch, onClose }: {
             ) : c.resolution && (
               <section className="space-y-1 rounded-lg border border-green-300 bg-green-50 p-3">
                 <h3 className="font-semibold text-green-900">Resolved: {OUTCOME_LABEL[c.resolution.outcome]}</h3>
-                <p>By {c.resolution.by} at {fmtTime(c.resolution.at)}</p>
+                <p>By {c.resolution.by} · {stampText(c.resolution.at, now)}</p>
                 {c.resolution.note && <p className="whitespace-pre-wrap break-words">{c.resolution.note}</p>}
                 <p className="font-medium text-indigo-900">Extra setup: {c.resolution.extraSetupMin ? `+${c.resolution.extraSetupMin} min` : 'none'}</p>
               </section>
