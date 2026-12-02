@@ -3,7 +3,7 @@
  * State and `now` in, lanes with positions (percent of the day window) out.
  * No clock reads, no React.
  */
-import { blockedSlotHint, readinessBySlot } from '@/components/shared/readiness-shim';
+import { blockedSlotHint, readinessBySlot } from '@/engine/readiness';
 import { atLocal, fmtTime, localDate, toMs } from '@/lib/format';
 import type { AppState, ISO, Nap, NapRefusalCode, Readiness, Scanner, Slot } from '@/lib/types';
 

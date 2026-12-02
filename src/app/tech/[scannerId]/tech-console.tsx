@@ -11,7 +11,7 @@ import { Header } from '@/components/shared/header';
 import { NapCard } from '@/components/shared/nap-card';
 import { MODALITY_LABEL, refusalSentence, shortScannerName, stateLabel } from '@/components/shared/nap-copy';
 import { ReadinessBadge } from '@/components/shared/readiness-badge';
-import { readinessBySlot } from '@/components/shared/readiness-shim';
+import { readinessBySlot } from '@/engine/readiness';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppState } from '@/hooks/use-app-state';
