@@ -1,0 +1,127 @@
+WEBVTT
+
+NOTE ScanReady demo video draft. Synthetic voice (Windows text-to-speech, Microsoft Zira). All data simulated.
+
+1
+00:00:00.200 --> 00:00:04.400
+[Title card] Draft demo video · synthetic voice · simulated data
+
+2
+00:00:05.400 --> 00:00:07.819
+Imaging departments lose time two ways.
+
+3
+00:00:08.199 --> 00:00:17.797
+Patient worries reach one person, or nobody, and surface at the scanner door: one study found an unanticipated event in one in six MRI exams.
+
+4
+00:00:18.177 --> 00:00:24.307
+And scanners sit idle at full power; one CT used about four times more energy idle than scanning.
+
+5
+00:00:25.257 --> 00:00:29.899
+ScanReady keeps every scanner minute ready for a prepared patient, or resting.
+
+6
+00:00:30.849 --> 00:00:36.461
+At 7:40, Elena writes in Spanish: she has a pacemaker and needs an interpreter.
+
+7
+00:00:36.841 --> 00:00:43.480
+HeadsUp splits it: the device question goes to the technologist as a blocker, the interpreter to the scheduler.
+
+8
+00:00:43.860 --> 00:00:45.481
+Her phone shows who is on it.
+
+9
+00:00:46.260 --> 00:00:57.497
+By 8:20 the team confirms the device is MR-conditional at 1.5 tesla only, so she is rebooked on MRI 1, caught two hours before her scan, not at the door.
+
+10
+00:00:57.877 --> 00:01:01.218
+Her freed slot goes first to Priya on the standby list.
+
+11
+00:01:01.598 --> 00:01:03.146
+Fill the slot if you can.
+
+12
+00:01:04.568 --> 00:01:10.510
+The 35 minutes left over are too short for another patient, but long enough to rest MRI 2.
+
+13
+00:01:10.890 --> 00:01:15.673
+One tap: eco mode, awake in five minutes, the counter running.
+
+14
+00:01:16.053 --> 00:01:17.446
+The magnet stays on.
+
+15
+00:01:19.023 --> 00:01:22.854
+At 11:05 Marcus writes that he panicked in his last MRI.
+
+16
+00:01:23.233 --> 00:01:27.273
+A nurse takes it and records a comfort plan: ten extra minutes.
+
+17
+00:01:27.653 --> 00:01:36.593
+Watch the day board: MRI 2's lunch nap now wakes at 1:25 instead of 1:35, ready ten minutes earlier for a prepared patient.
+
+18
+00:01:36.973 --> 00:01:37.879
+That is the link.
+
+19
+00:01:39.943 --> 00:01:41.336
+Safety is built in.
+
+20
+00:01:42.343 --> 00:01:44.328
+The ED CT never naps.
+
+21
+00:01:44.743 --> 00:01:50.112
+At 12:10 CT 2 could rest, but one CT must stay ready, and it says why.
+
+22
+00:01:50.492 --> 00:01:56.100
+A STAT head CT at 12:40 goes straight to CT 2 while CT 1 keeps resting.
+
+23
+00:01:56.480 --> 00:01:59.620
+Patient delays caused by PowerNap: zero.
+
+24
+00:02:00.570 --> 00:02:10.762
+By evening: 12.2 kilowatt-hours saved from daytime naps, one slot rescued, and five scanners tucked in for the night, counted only when they finish.
+
+25
+00:02:11.142 --> 00:02:17.666
+Care, cost, carbon, in one report, with a leaderboard of scanners, never people.
+
+26
+00:02:18.046 --> 00:02:23.789
+The top concern this week was claustrophobia; one click adds a prep tip to every patient's page.
+
+27
+00:02:24.739 --> 00:02:29.572
+Everything here is simulated: the patients, the power draw, the week.
+
+28
+00:02:29.952 --> 00:02:33.775
+ScanReady never controls a scanner; it records the decision.
+
+29
+00:02:34.155 --> 00:02:35.795
+Energy dollars are modest.
+
+30
+00:02:36.555 --> 00:02:41.490
+The case is carbon at no capital cost, rescued slots, and fewer surprises.
+
+31
+00:02:41.870 --> 00:02:48.273
+Next: a pilot with metered scanners, a feed from the RIS, and vendor low-power modes.

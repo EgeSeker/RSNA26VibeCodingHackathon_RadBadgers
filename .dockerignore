@@ -26,6 +26,9 @@ npm-debug.log*
 !.env.example
 *.pem
 
+# demo screenshots, GIF and video draft (the image never uses them)
+docs/media
+
 # OS files
 .DS_Store
 Thumbs.db
