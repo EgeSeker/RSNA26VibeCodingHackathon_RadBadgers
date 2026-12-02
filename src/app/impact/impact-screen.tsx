@@ -18,6 +18,7 @@ import { APP_NAME } from '@/lib/config';
 import { PRESENT_ROOT_FONT_SIZE } from '../_hub/hub-model';
 import { EnergyChart } from './energy-chart';
 import { impactViews, type CardRow, type ImpactView, type LeaderRow } from './impact-model';
+import { PowerTraceTab } from './power-trace-tab';
 import { TrendsTab } from './trends-tab';
 import { WhatIfTab } from './what-if-tab';
 
@@ -180,6 +181,7 @@ export function ImpactScreen({ present }: { present: boolean }) {
         </div>
         <TabsList>
           <TabsTrigger value="now" className="px-3">Today and week</TabsTrigger>
+          <TabsTrigger value="trace" className="px-3">Power trace</TabsTrigger>
           <TabsTrigger value="trends" className="px-3">Trends and summary</TabsTrigger>
           <TabsTrigger value="what-if" className="px-3">What-if</TabsTrigger>
         </TabsList>
@@ -210,6 +212,9 @@ export function ImpactScreen({ present }: { present: boolean }) {
           </TabsContent>
           <TabsContent value="what-if">
             {state && <WhatIfTab state={state} />}
+          </TabsContent>
+          <TabsContent value="trace">
+            {state && <PowerTraceTab state={state} />}
           </TabsContent>
           <TabsContent value="now" className="flex flex-col gap-3">
           <TopRow v={v} />
