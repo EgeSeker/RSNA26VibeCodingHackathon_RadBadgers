@@ -87,7 +87,8 @@ function fakeBrief(i: BriefInput, opts: { vetoLunch?: boolean } = {}): BriefLlm 
       `Scanners waking from last night are ready by ${i.wakingFromOvernight[0].readyAt}.`,
       `${i.alwaysReady[0]} stays always ready.`,
       `${i.openConcernCount} patient concerns are open; the first is due by ${i.firstResolveBy}.`,
-      'Check the card before accepting a nap after a long exam.',
+      // A kept veto must be named in a line (src/ai/brief.ts guardBrief).
+      opts.vetoLunch ? 'MR-2 stays ready over lunch today.' : 'Check the card before accepting a nap after a long exam.',
     ],
     vetoes: opts.vetoLunch ? [{ napId: 'nap-MR-2-slot-marcus', mode: 'veto', reason: 'Keep MR-2 ready over lunch.' }] : [],
   };

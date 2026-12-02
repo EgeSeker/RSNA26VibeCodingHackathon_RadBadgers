@@ -8,6 +8,7 @@ import { atLocal } from '@/lib/format';
 import type { AppState } from '@/lib/types';
 import { impactSnapshot } from '@/engine/metrics';
 import { cacheEntries, cacheGet, resetCacheForTests } from './cache';
+import { isGroundedWithTimes } from './grounding';
 import {
   aiSummary, guardSummary, PREP_TIP_MAX, SUMMARY_ACTION_MAX, summaryCacheKey, SUMMARY_PARAGRAPH_MAX, SUMMARY_TEXT_MAX, type SummaryLlm,
 } from './summary';
@@ -105,12 +106,57 @@ describe('guardSummary (the fences)', () => {
   });
 });
 
+describe('guardSummary: times and numbers in their own fields', () => {
+  const withActions = (first: string): SummaryLlm => ({ ...good(), actions: [first, good().actions[1], good().actions[2]] });
+
+  it('refuses any clock time: the input has none (§10: the LLM never produces times)', () => {
+    expect(guardSummary(withActions('Review MR-1 cards at 4:00 on Friday.'), INPUT)).toBeNull();
+    expect(guardSummary(withActions('Review MR-1 cards at 16:00 on Friday.'), INPUT)).toBeNull();
+    expect(guardSummary(withActions('Review MR-1 cards on Friday.'), INPUT)).not.toBeNull();
+  });
+
+  it('writes only the real PowerNap delay count in a sentence about delays (§12: it must be 0)', () => {
+    const other = INPUT.care.slotsRescued;
+    expect(INPUT.care.patientDelaysToday).toBe(0);
+    expect(other).not.toBe(0);
+    expect(guardSummary({ ...good(), care: `PowerNap caused ${other} patient delays today.` }, INPUT)).toBeNull();
+    expect(guardSummary({ ...good(), care: `${other} freed slots were filled, with 0 patient delays caused by PowerNap.` }, INPUT)).toBeNull();
+    expect(guardSummary({ ...good(), care: 'PowerNap caused a few patient delays today.' }, INPUT)).toBeNull();
+    expect(guardSummary({ ...good(), care: `${other} freed slots were filled. PowerNap caused no patient delays today.` }, INPUT)).not.toBeNull();
+    // With a real delay the sentence must give the count; "no delays" would be false.
+    const late: SummaryInput = { ...INPUT, care: { ...INPUT.care, patientDelaysToday: 2 } };
+    expect(guardSummary(good(late), late)).not.toBeNull();
+    expect(guardSummary({ ...good(late), care: 'PowerNap caused no patient delays today.' }, late)).toBeNull();
+  });
+
+  it('keeps saved kWh apart from missed kWh (rule 7), and units on their own fields', () => {
+    const { savedKwh, missedKwh, usdPerKwh } = INPUT.cost;
+    expect(missedKwh).not.toBe(savedKwh);
+    expect(INPUT.scanners.some((s) => s.savedKwh === missedKwh)).toBe(false);
+    expect(guardSummary({ ...good(), cost: `Finished naps saved ${missedKwh} kWh at $${usdPerKwh} per kWh.` }, INPUT)).toBeNull();
+    expect(guardSummary({ ...good(), cost: `Finished naps saved ${savedKwh} kWh, and ${missedKwh} kWh was offered but not taken.` }, INPUT)).not.toBeNull();
+    expect(guardSummary({ ...good(), cost: `Finished naps saved ${savedKwh} kWh. Another ${savedKwh} kWh was missed.` }, INPUT)).toBeNull();
+    // "$4" grounded by the slot count is not a dollar figure.
+    expect(guardSummary({ ...good(), cost: `Finished naps saved ${savedKwh} kWh, about $${INPUT.care.slotsRescued}.` }, INPUT)).toBeNull();
+    expect(guardSummary({ ...good(), care: `Owners were named within ${INPUT.care.slotsRescued} min.` }, INPUT)).toBeNull();
+  });
+});
+
 describe('summaryMatchesInput (/impact shows a stored AI summary only while its numbers are current)', () => {
   it('matches its own input, and stops matching when the price changes', () => {
     const s = { ...guardSummary(good(), INPUT)!, source: 'llm' as const, at: STATE.clock.now };
     expect(summaryMatchesInput(s, INPUT)).toBe(true);
     const a = resolveAssumptions({ ELECTRICITY_USD_PER_KWH: 0.2 });
     expect(summaryMatchesInput(s, summaryInput(impactSnapshot(STATE, a), a))).toBe(false);
+  });
+
+  it('stops matching once PowerNap has caused a delay, even when "0" is still a number in the input', () => {
+    const s = { ...guardSummary(good(), INPUT)!, source: 'llm' as const, at: STATE.clock.now };
+    const late: SummaryInput = { ...INPUT, care: { ...INPUT.care, patientDelaysToday: 1 } };
+    // Plain grounding still finds every number (a 0 elsewhere grounds "0 patient delays")...
+    expect(isGroundedWithTimes([s.care, s.cost, s.carbon, ...s.actions], late)).toBe(true);
+    // ...but the delay sentence no longer says the delay count, so /impact shows the template.
+    expect(summaryMatchesInput(s, late)).toBe(false);
   });
 
   it('the template always matches its own input', () => {

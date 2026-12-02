@@ -12,8 +12,12 @@
  *   to spare in presenter mode: Care, Cost and Carbon paragraphs of at most SUMMARY_PARAGRAPH_MAX
  *   characters and SUMMARY_TEXT_MAX together, exactly 3 actions of at most SUMMARY_ACTION_MAX
  *   (one row each), prep tips of at most PREP_TIP_MAX (two rows in their text box).
- * - Number grounding (src/ai/grounding.ts) over every paragraph, action and prep tip; the
- *   Carbon paragraph must name the CO2 factor in use (§12: "always label which one is in use").
+ * - Number grounding (src/ai/grounding.ts) over every paragraph, action and prep tip, with no
+ *   clock time at all (the input has none; §10: the LLM never produces times); the Carbon
+ *   paragraph must name the CO2 factor in use (§12: "always label which one is in use").
+ * - Field checks (src/ai/summary-facts.ts): a sentence about delays writes only the real PowerNap
+ *   delay count, "$", "kWh", "kg", "%" and "min" figures come from fields of that unit, and a
+ *   "saved" kWh is a saved figure, not a missed one.
  * - Wording: no "MRI is off", nothing that sounds like a clearance, no hype (src/ai/text-guards.ts).
  * - Prep suggestions: exactly one per top category, in the input's order. Each is patient-facing
  *   (Adopt puts it on the patient page), so a tip that is too long, holds a number, or sounds
@@ -26,8 +30,9 @@ import { WeeklySummarySchema } from '@/lib/actions';
 import { aiConfig } from '@/lib/config';
 import { CONCERN_CATEGORIES, type ISO, type WeeklySummary } from '@/lib/types';
 import { cacheGet, cacheKey, cacheSet } from './cache';
-import { isGrounded, writtenNumbers } from './grounding';
+import { isGroundedWithTimes, writtenNumbers } from './grounding';
 import { liveAiEnabled, structuredCall } from './provider';
+import { summaryFactProblem } from './summary-facts';
 import { PREP_TIPS, type SummaryInput } from './summary-template';
 import { clearanceProblem, wordingProblem } from './text-guards';
 
@@ -89,7 +94,8 @@ export function guardSummary(raw: SummaryLlm, input: SummaryInput): GuardedSumma
   });
 
   const texts = [care, cost, carbon, ...actions, ...prepSuggestions.map((p) => p.text)];
-  if (!isGrounded(texts, input) || wordingProblem(texts)) return null;
+  // The input holds no clock times, so isGroundedWithTimes refuses any time ("4:00" is not 4 and 0).
+  if (!isGroundedWithTimes(texts, input) || summaryFactProblem(texts, input) || wordingProblem(texts)) return null;
   return { care, cost, carbon, actions, prepSuggestions };
 }
 
@@ -103,7 +109,7 @@ actions: exactly 3, each one short sentence of at most 12 words, something a man
 
 prepSuggestions: one per category in topCategories, in the same order, with that category. Each is shown to patients before their scan: plain words at about a 6th-grade level, at most 18 words, inviting them to tell the team before the visit. No numbers, no medical advice, no diagnosis, and never say or imply that they are safe, cleared or approved.
 
-Numbers: copy every number exactly as the input writes it. Never calculate, add, compare, round differently or estimate a number of your own. Write "CO2" for carbon dioxide.
+Numbers: copy every number exactly as the input writes it, and only next to what it measures (the delay count only when you talk about delays, saved kWh only as saved, missed kWh only as missed). Never calculate, add, compare, round differently or estimate a number of your own. Write no clock times or dates. Write "CO2" for carbon dioxide.
 
 MRI wording: the magnet is always on. Say "power-save", "eco" or "standby". Never say an MRI is off, turned off, shut down or powered down.`;
 

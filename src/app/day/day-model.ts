@@ -3,6 +3,7 @@
  * State and `now` in, lanes with positions (percent of the day window) out.
  * No clock reads, no React.
  */
+import { standingVetoes } from '@/components/shared/nap-copy';
 import { blockedSlotHint, readinessBySlot } from '@/engine/readiness';
 import { atLocal, fmtTime, localDate, toMs } from '@/lib/format';
 import type { AppState, ISO, Nap, NapRefusalCode, Readiness, Scanner, Slot } from '@/lib/types';
@@ -63,7 +64,12 @@ export interface NapBar {
   title: string;
 }
 
-export interface WhyNotMark { left: number; width: number; code: NapRefusalCode; gapStart: ISO; gapEnd: ISO }
+interface MarkBase { left: number; width: number; gapStart: ISO; gapEnd: ISO }
+/**
+ * A gap with no power-save and a "Why not?": an engine refusal (§7.3), or `brief_veto`, a nap
+ * the day brief removed (§10), which the engine never re-plans and never refuses.
+ */
+export type WhyNotMark = MarkBase & ({ code: NapRefusalCode } | { code: 'brief_veto'; nap: Nap });
 
 export interface Lane { scanner: Scanner; slots: SlotBar[]; naps: NapBar[]; whyNot: WhyNotMark[] }
 
@@ -129,12 +135,21 @@ export function dayLanes(state: AppState, now: ISO): Lane[] {
         };
       });
 
-    const whyNot: WhyNotMark[] = (state.refusals ?? [])
+    const refused: WhyNotMark[] = (state.refusals ?? [])
       .filter((r) => r.scannerId === scanner.id && SHOWN_REFUSALS.has(r.code) && inWindow(w, r.gapStart, r.gapEnd))
       .map((r) => {
         const left = pct(w, r.gapStart);
         return { left, width: pct(w, r.gapEnd) - left, code: r.code, gapStart: r.gapStart, gapEnd: r.gapEnd };
       });
+    // A window the day brief removed keeps a marker, so the AI decision is never silent (§13).
+    const vetoed: WhyNotMark[] = standingVetoes(state, scanner.id)
+      .filter(({ nap, gapEnd }) => inWindow(w, nap.gapStart, gapEnd)
+        && !naps.some((b) => toMs(b.nap.napStart) < toMs(gapEnd) && toMs(nap.gapStart) < toMs(b.nap.readyAt)))
+      .map(({ nap, gapEnd }) => {
+        const left = pct(w, nap.gapStart);
+        return { left, width: pct(w, gapEnd) - left, code: 'brief_veto' as const, nap, gapStart: nap.gapStart, gapEnd };
+      });
+    const whyNot = [...refused, ...vetoed].sort((a, b) => toMs(a.gapStart) - toMs(b.gapStart));
 
     return { scanner, slots, naps, whyNot };
   });

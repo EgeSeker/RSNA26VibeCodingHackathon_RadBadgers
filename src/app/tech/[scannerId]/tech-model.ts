@@ -4,20 +4,23 @@
  */
 import { localDate, minutesBetween, toMs } from '@/lib/format';
 import type { AppState, Concern, ISO, Nap, NapRefusal, Patient, Scanner, Slot } from '@/lib/types';
-import { PLAN_NAME } from '@/components/shared/nap-copy';
+import { PLAN_NAME, standingVetoes } from '@/components/shared/nap-copy';
 
 const LIVE: ReadonlySet<Nap['status']> = new Set(['offered', 'accepted', 'napping', 'waking']);
 
 export type ConsoleView =
   | { kind: 'nap'; nap: Nap }
   | { kind: 'why_not'; refusal: NapRefusal }
+  /** The day brief removed this gap's nap (nap.veto): shown until the gap ends. */
+  | { kind: 'vetoed'; nap: Nap; gapEnd: ISO }
   | { kind: 'always_ready' }
   | { kind: 'none' };
 
 /**
  * What the left side of the console shows, most urgent first:
  * a live nap (offered / accepted / napping / waking) → "Why not?" for the gap the
- * scanner is in now → the next planned nap → nothing.
+ * scanner is in now → the next window: a planned nap, or a gap whose nap the day brief
+ * removed (whichever comes first) → nothing.
  */
 export function consoleView(state: AppState, scanner: Scanner, now: ISO): ConsoleView {
   const mine = state.naps.filter((n) => n.scannerId === scanner.id);
@@ -30,6 +33,8 @@ export function consoleView(state: AppState, scanner: Scanner, now: ISO): Consol
   if (refusal) return { kind: 'why_not', refusal };
   if (scanner.alwaysReady) return { kind: 'always_ready' };
   const planned = mine.filter((n) => n.status === 'planned').sort(byStart)[0];
+  const vetoed = standingVetoes(state, scanner.id).find((v) => t < toMs(v.gapEnd));
+  if (vetoed && (!planned || toMs(vetoed.nap.napStart) <= toMs(planned.napStart))) return { kind: 'vetoed', ...vetoed };
   if (planned) return { kind: 'nap', nap: planned };
   return { kind: 'none' };
 }

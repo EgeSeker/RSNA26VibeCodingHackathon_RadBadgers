@@ -65,6 +65,16 @@ describe('clock times (the day brief)', () => {
     expect(ungroundedNumbers('Standby from 12:22 PM.', input)).toEqual(['12', '22']);
   });
 
+  it('never grounds a 24-hour time, and refuses every time when the input has none', () => {
+    expect(ungroundedTimesAndNumbers('Ready at 13:55.', input)).toEqual(['13:55']);
+    // The weekly summary's input holds numbers only: "4:00" is a made-up time, not the numbers 4 and 0.
+    const numbersOnly = { slotsRescued: 4, usdPerKwh: 0.13 };
+    expect(isGrounded(['Review the cards at 4:00 on Friday.'], numbersOnly)).toBe(true);
+    expect(ungroundedTimesAndNumbers('Review the cards at 4:00 on Friday.', numbersOnly)).toEqual(['4:00']);
+    expect(ungroundedTimesAndNumbers('Review the cards at 16:00.', numbersOnly)).toEqual(['16:00']);
+    expect(ungroundedTimesAndNumbers('4 slots rescued, on MR-1: 0.13 per kWh.', numbersOnly)).toEqual([]);
+  });
+
   it('still checks the other numbers in the text', () => {
     expect(ungroundedTimesAndNumbers('Standby from 12:22 PM saves 11.0 kWh, wake takes 20 min.', input)).toEqual(['11.0']);
     expect(isGroundedWithTimes(['At 6:30 AM: wake takes 20 min.', 'Ready 1:55 PM.'], input)).toBe(true);

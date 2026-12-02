@@ -9,14 +9,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Header } from '@/components/shared/header';
 import { NapCard } from '@/components/shared/nap-card';
-import { MODALITY_LABEL, refusalSentence, shortScannerName, stateLabel } from '@/components/shared/nap-copy';
+import { MODALITY_LABEL, refusalSentence, shortScannerName, stateLabel, vetoSentences } from '@/components/shared/nap-copy';
 import { ReadinessBadge } from '@/components/shared/readiness-badge';
 import { readinessBySlot } from '@/engine/readiness';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppState } from '@/hooks/use-app-state';
 import { resolveAssumptions, STAFF_BY_ROLE } from '@/lib/config';
-import { fmtDay, fmtDuration, fmtKwh, fmtTime, localDate } from '@/lib/format';
+import { fmtDay, fmtDuration, fmtKwh, fmtTime, localDate, toMs } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ActionInput } from '@/lib/actions';
 import type { AppState, ISO, Role, Scanner } from '@/lib/types';
@@ -107,6 +107,20 @@ function LeftPanel({ state, scanner, now, role }: { state: AppState; scanner: Sc
       <QuietPanel icon={ShieldCheck} title="No power-save in this gap">
         <p className="text-lg">{refusalSentence(r, scanner, a)}.</p>
         <p className="mt-1 text-muted-foreground tabular-nums">Gap {fmtTime(r.gapStart)} – {fmtTime(r.gapEnd)} · stays ready</p>
+      </QuietPanel>
+    );
+  }
+  if (view.kind === 'vetoed') {
+    const { nap, gapEnd } = view;
+    const [head, ...risks] = vetoSentences(nap, scanner);
+    const inGap = toMs(nap.gapStart) <= toMs(now);
+    return (
+      <QuietPanel icon={ShieldCheck} title={inGap ? 'No power-save in this gap' : 'Next gap stays ready'}>
+        <p className="text-lg">{head}.</p>
+        {risks.map((r) => <p key={r}>{r}.</p>)}
+        <p className="mt-1 text-muted-foreground tabular-nums">
+          Gap {fmtTime(nap.gapStart)} – {fmtTime(gapEnd)} · stays ready · the day brief on the hub says why
+        </p>
       </QuietPanel>
     );
   }

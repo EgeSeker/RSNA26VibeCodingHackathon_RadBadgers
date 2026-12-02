@@ -49,6 +49,13 @@ function goodLines(i: BriefInput): string[] {
   ];
 }
 const good = (i: BriefInput, vetoes: BriefLlm['vetoes'] = []): BriefLlm => ({ lines: goodLines(i), vetoes });
+/** goodLines with a line that names MR-1, the scanner whose 12:01 PM nap the veto tests remove. */
+function vetoLines(i: BriefInput): string[] {
+  const l = goodLines(i);
+  l[2] = 'MR-1 stays ready over lunch: the exam before may run long.';
+  return l;
+}
+const MR1_VETO = { napId: 'nap-MR-1-MR-1-1201-1300', mode: 'veto' as const, reason: 'The exam before may run long.' };
 
 describe('briefInput (pure)', () => {
   it('holds the engine plan at 6:30 AM: planned daytime naps, scanners waking, CT-ED, MR-3 on call, open concerns', () => {
@@ -124,11 +131,29 @@ describe('guardBrief (the fences)', () => {
     expect(guardBrief(swap('CT-1 goes to shutdown over lunch.'), INPUT)).not.toBeNull();   // a CT state name
   });
 
+  it('discards "saved" or "savings": every kWh in the input is projected (rule 7)', () => {
+    const swap = (line: string) => { const l = goodLines(INPUT); l[0] = line; return { lines: l, vetoes: [] }; };
+    expect(guardBrief(swap(`PowerNap saved ${INPUT.plannedKwhTotal} kWh today.`), INPUT)).toBeNull();
+    expect(guardBrief(swap(`Planned savings today: ${INPUT.plannedKwhTotal} kWh.`), INPUT)).toBeNull();
+    expect(guardBrief({ lines: vetoLines(INPUT), vetoes: [MR1_VETO] }, INPUT)).not.toBeNull();
+    expect(guardBrief({ lines: vetoLines(INPUT), vetoes: [{ ...MR1_VETO, reason: 'Little would be saved.' }] }, INPUT)).toBeNull();
+    expect(guardBrief(swap(`PowerNap plans naps that save about ${INPUT.plannedKwhTotal} kWh, projected.`), INPUT)).not.toBeNull();
+    expect(guardBrief(swap('MR-2 power-saving over lunch is planned.'), INPUT)).not.toBeNull();
+  });
+
+  it('discards a 24-hour time and an MRI "off" said through a pronoun', () => {
+    const swap = (i: number, line: string) => { const l = goodLines(INPUT); l[i] = line; return { lines: l, vetoes: [] }; };
+    expect(guardBrief(swap(1, 'MR-2 is ready at 13:55.'), INPUT)).toBeNull();
+    expect(guardBrief(swap(4, 'MR-2 rests over lunch. It is off until the afternoon scan.'), INPUT)).toBeNull();
+    const l = goodLines(INPUT); l[3] = 'MR-2 rests over lunch.'; l[4] = 'It is off until the afternoon scan.';
+    expect(guardBrief({ lines: l, vetoes: [] }, INPUT)).toBeNull();
+  });
+
   it('keeps a veto or a shallower nap for a listed nap, with its reason grounded too', () => {
-    const r = guardBrief(good(INPUT, [
+    const r = guardBrief({ lines: vetoLines(INPUT), vetoes: [
       { napId: 'nap-MR-1-MR-1-1201-1300', mode: 'veto', reason: 'The exam before has an open pain concern and may run long.' },
       { napId: 'nap-MR-2-slot-marcus', mode: 'shallower', reason: 'Keep MR-2 quick to wake for the 2:10 PM patient.' },
-    ]), INPUT);
+    ] }, INPUT);
     expect(r?.vetoes.map((v) => `${v.napId} ${v.mode}`)).toEqual(['nap-MR-1-MR-1-1201-1300 veto', 'nap-MR-2-slot-marcus shallower']);
     expect(guardBrief(good(INPUT, [{ napId: 'nap-MR-2-slot-marcus', mode: 'veto', reason: 'Ready 20 min early.' }]), INPUT)).not.toBeNull();
     expect(guardBrief(good(INPUT, [{ napId: 'nap-MR-2-slot-marcus', mode: 'veto', reason: 'Ready 25 min early.' }]), INPUT)).toBeNull();
@@ -142,6 +167,15 @@ describe('guardBrief (the fences)', () => {
       { napId: 'nap-MR-2-slot-marcus', mode: 'shallower', reason: 'x' }, { napId: 'nap-MR-2-slot-marcus', mode: 'veto', reason: 'y' },
     ]), INPUT)).toBeNull();
     expect(guardBrief(good(INPUT, [{ napId: 'nap-MR-2-slot-marcus', mode: 'veto', reason: ' ' }]), INPUT)).toBeNull();
+  });
+
+  it('discards the whole brief when no line names the scanner of a kept veto (staff must see why a window is gone)', () => {
+    expect(goodLines(INPUT).some((l) => l.includes('MR-1'))).toBe(false);
+    expect(guardBrief(good(INPUT, [MR1_VETO]), INPUT)).toBeNull();
+    expect(guardBrief({ lines: vetoLines(INPUT), vetoes: [MR1_VETO] }, INPUT)?.vetoes).toEqual([MR1_VETO]);
+    // "MR-10" is not "MR-1".
+    const l = goodLines(INPUT); l[2] = 'MR-10 is not a scanner here.';
+    expect(guardBrief({ lines: l, vetoes: [MR1_VETO] }, INPUT)).toBeNull();
   });
 
   it('drops a "shallower" for a nap already in its quickest state (it would change nothing)', () => {
@@ -177,11 +211,11 @@ describe('aiBrief (cache first, then the model)', () => {
   });
 
   it('calls the model when live, guards and caches the result (source llm)', async () => {
-    const deps = live(good(INPUT, [{ napId: 'nap-MR-1-MR-1-1201-1300', mode: 'veto', reason: 'The exam before may run long.' }]));
+    const deps = live({ lines: vetoLines(INPUT), vetoes: [MR1_VETO] });
     const r = await aiBrief(INPUT, S630.clock.now, deps);
     expect(r?.brief.source).toBe('llm');
-    expect(r?.vetoes).toEqual([{ napId: 'nap-MR-1-MR-1-1201-1300', mode: 'veto', reason: 'The exam before may run long.' }]);
-    expect(cacheGet(briefCacheKey(INPUT))).toEqual({ lines: goodLines(INPUT), vetoes: r?.vetoes });
+    expect(r?.vetoes).toEqual([MR1_VETO]);
+    expect(cacheGet(briefCacheKey(INPUT))).toEqual({ lines: vetoLines(INPUT), vetoes: r?.vetoes });
   });
 
   it('returns null and caches nothing when the model fails, throws or writes an ungrounded number', async () => {

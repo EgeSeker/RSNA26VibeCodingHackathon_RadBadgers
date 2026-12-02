@@ -19,6 +19,17 @@ describe('MRI wording (rule 4: the magnet is always on)', () => {
   it('checks each sentence on its own: a CT shutdown next to an MRI sentence is fine', () => {
     expect(mriOffProblem('MR-2 rests in standby. CT-1 goes to shutdown.')).toBeUndefined();
   });
+
+  it('refuses "off" wording that does not name a CT: a pronoun can mean the MRI', () => {
+    expect(mriOffProblem('MR-2 rests over lunch. It is off until the afternoon scan.')).toMatch(/is off without naming a CT/);
+    expect(mriOffProblem('It is off until 1:55 PM.')).toBeDefined();          // a brief line after a line about MR-2
+    expect(mriOffProblem('They shut down overnight.')).toBeDefined();
+    expect(mriOffProblem('MR-1 and CT-1 are off until noon.')).toMatch(/says an MRI is off/);   // names an MRI too
+    expect(mriOffProblem('MR-1 rests in eco; CT-1 is off until noon.')).toBeUndefined();       // that sentence is about the CT
+    expect(mriOffProblem('CT-1 goes to shutdown over lunch. It is off until 1 PM.')).toBeDefined();
+    expect(mriOffProblem('MR-2 rests in standby; the magnet stays on. It wakes at 1:35 PM.')).toBeUndefined();
+    expect(mriOffProblem('Another 12.3 kWh was offered but not taken.')).toBeUndefined();
+  });
 });
 
 describe('clearance (rule 5) and tone (§13)', () => {

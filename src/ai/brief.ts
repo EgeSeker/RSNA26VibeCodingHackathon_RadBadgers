@@ -17,11 +17,14 @@
  *   must exist in the input after the same rounding (src/ai/grounding.ts). Otherwise the whole
  *   result is discarded.
  * - Wording: no "MRI is off", nothing that sounds like a clearance, no hype (src/ai/text-guards.ts).
+ *   No "saved" or "savings": every kWh in the input is projected (rule 7).
  * - Vetoes (`nap.veto`): only for a nap listed in the input (status planned or offered), and only
  *   'veto' or 'shallower': never add or deepen a nap. A veto that names any other nap, or names a
  *   nap twice, discards the whole result. A 'shallower' for a nap already in its quickest state
- *   is dropped (it would change nothing). The server checks again, when the result arrives, that
- *   each nap is still planned or offered.
+ *   is dropped (it would change nothing). Each kept veto's scanner must be named in one of the
+ *   five lines, so the hub says why a window is gone; /day and /tech mark the gap "Removed by the
+ *   day brief" from reason codes (§7.6, §13). The server checks again, when the result arrives,
+ *   that each nap is still planned or offered.
  * - Results are cached by hash of the input (src/ai/cache.ts); with AI_PROVIDER=mock only the
  *   cache answers, so the demo never needs the network.
  */
@@ -248,21 +251,35 @@ export function guardBrief(raw: BriefLlm, input: BriefInput): GuardedBrief | nul
     vetoes.push({ napId: v.napId, mode: v.mode, reason });
   }
 
+  // Staff see a removed or shallower nap on /day and /tech as "Removed by the day brief" (from
+  // reason codes); the brief itself must say which scanner, so the hub carries the why.
+  if (vetoes.some((v) => !lines.some((l) => namesScanner(l, naps.get(v.napId)!.scannerId)))) return null;
+
   const texts = [...lines, ...vetoes.map((v) => v.reason)];
+  if (texts.some((t) => REALIZED.test(t))) return null;   // rule 7: every kWh in the input is projected
   if (!isGroundedWithTimes(texts, input) || wordingProblem(texts)) return null;
   const parsed = GuardedBriefSchema.safeParse({ lines, vetoes });
   return parsed.success ? parsed.data : null;
+}
+
+/** Words that claim energy was already saved. Nothing in the brief's input is realized ("saves about" is fine). */
+const REALIZED = /\b(?:saved|savings)\b/i;
+
+/** Does `line` name the scanner `id` ("MR-1", not "MR-10")? */
+function namesScanner(line: string, id: string): boolean {
+  const esc = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![A-Za-z0-9-])${esc}(?![A-Za-z0-9])`, 'i').test(line);
 }
 
 export const BRIEF_SYSTEM = `You write the 6:30 AM day brief for the staff of an imaging department (MRI and CT). The input is JSON from the scheduling engine: the naps (power-save windows) it plans in today's gaps between exams, scanners still waking from last night's rest, scanners that never nap, and patient concerns still open on today's exams.
 
 Write exactly five lines for a busy technologist. Keep them short: they must fit one screen. Each line is one plain sentence at about a 6th-grade reading level, at most 12 words. Calm and factual: no hype words, no exclamation marks. A good order: today's planned naps and their total projected kWh; scanners waking from last night and when they are ready; scanners that always stay ready; open patient concerns and the first resolve-by time; the one thing to watch today.
 
-Numbers and times: copy every number and clock time exactly as the input writes it (for example "12:22 PM" or "10.5 kWh"). Never calculate, add, round or estimate a number, never write a time or date that is not in the input, and write a count as digits only when that count is in the input. Name scanners by their id (MR-2, CT-ED), never by field strength. Projected kWh is a plan, not a saving: say "planned" or "projected", never "saved".
+Numbers and times: copy every number and clock time exactly as the input writes it (for example "12:22 PM" or "10.5 kWh"). Never calculate, add, round or estimate a number, never write a time or date that is not in the input, and write a count as digits only when that count is in the input. Name scanners by their id (MR-2, CT-ED), never by field strength. Projected kWh is a plan, not a saving: say "planned" or "projected", never "saved" or "savings".
 
 MRI wording: the magnet is always on. Say "power-save", "eco" or "standby". Never say an MRI is off, turned off, shut down or powered down.
 
-Patients come first. You may remove a planned nap (mode "veto") or ask for a quicker-waking state (mode "shallower", only when canGoShallower is true) when the input shows a specific risk for that nap: its confidence is not high, or an open concern on the exam before or after it could make that exam run long or start early. Never add a nap, never make one deeper and never change its times. Most days need no veto: return an empty list unless there is a clear reason. Each veto names a napId from plannedNaps and gives a short reason a technologist would understand.`;
+Patients come first. You may remove a planned nap (mode "veto") or ask for a quicker-waking state (mode "shallower", only when canGoShallower is true) when the input shows a specific risk for that nap: its confidence is not high, or an open concern on the exam before or after it could make that exam run long or start early. Never add a nap, never make one deeper and never change its times. Most days need no veto: return an empty list unless there is a clear reason. Each veto names a napId from plannedNaps and gives a short reason a technologist would understand. When you veto a nap or make it shallower, one of your five lines must say so and name that nap's scanner id, for example "MR-1 stays ready over lunch: the exam before may run long."`;
 
 /** The user turn: the engine's plan as JSON. Nothing in it is patient free text. */
 export function briefUserMessage(input: BriefInput): string {

@@ -103,7 +103,7 @@ Try `GET /api/fhir/metadata`, `/api/fhir/Task?code=implant_device`, `/api/fhir/A
 - The app runs fully with `AI_PROVIDER=mock` and no network. Templates show first and an AI result replaces them only when it passes every check.
 - Every call has a timeout, schema validation and a deterministic fallback.
 - AI never clears a safety question (implants, metal, pregnancy, contrast, kidney function, sedation). Staff record every resolution and approve every patient-facing message.
-- **Number grounding:** every number in AI-written text must match a number in the data it was given, at the rounding shown, or the text is discarded and the template is used (`src/ai/grounding.ts`). The template summary is tested against the same check.
+- **Number grounding:** every number in AI-written text must match a number in the data it was given, at the rounding shown, and every clock time must be one written in that data, or the text is discarded and the template is used (`src/ai/grounding.ts`). The weekly summary's key numbers must also sit in their own field: a sentence about delays may give only the real count of patient delays caused by PowerNap, dollars, kWh, kg, percent and minutes must come from fields of that unit, and saved kWh is never a missed figure (`src/ai/summary-facts.ts`). The template summary is tested against the same checks.
 - Times, kW and kWh always come from the engine, never from the model. A brief's clock times must be ones the engine's plan contains.
 - `npm run bake-ai` runs the scripted day's triage, day brief and weekly summary through the model once and stores them in `data/ai-cache.json`, so the demo shows the same AI text offline. It writes nothing unless the scripted day still plays from that file alone.
 

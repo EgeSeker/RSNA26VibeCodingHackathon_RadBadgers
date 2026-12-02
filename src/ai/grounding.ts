@@ -88,10 +88,16 @@ export function inputTimes(input: unknown, out = new Set<string>()): Set<string>
   return out;
 }
 
+/** Anything clock-like left once the 12-hour times are taken out ("16:00", "0:30"): never grounded. */
+const OTHER_CLOCK_RE = /\d{1,2}:\d{2}/g;
+
 /**
  * Times in `text` that the input does not hold, then numbers that no input value matches.
  * A time written with AM/PM must match an input time exactly; one written without must match
- * the h:mm of some input time.
+ * the h:mm of some input time. A 24-hour time ("16:00") is never grounded: the inputs write
+ * times the way the screen does. So for an input with no times at all (the weekly summary),
+ * every clock time in the text is refused, where plain number grounding would read "4:00" as
+ * the two numbers 4 and 0.
  */
 export function ungroundedTimesAndNumbers(text: string, input: unknown): string[] {
   const times = inputTimes(input);
@@ -99,7 +105,9 @@ export function ungroundedTimesAndNumbers(text: string, input: unknown): string[
   const badTimes = writtenTimes(text)
     .filter((t) => (t.ampm ? !times.has(`${t.hm} ${t.ampm}`) : !hms.has(t.hm)))
     .map((t) => t.raw);
-  return [...badTimes, ...ungroundedNumbers(text.replace(TIME_RE, ' '), input)];
+  const rest = text.replace(TIME_RE, ' ');
+  const otherClocks = rest.match(OTHER_CLOCK_RE) ?? [];
+  return [...badTimes, ...otherClocks, ...ungroundedNumbers(rest.replace(OTHER_CLOCK_RE, ' '), input)];
 }
 
 /** True when every clock time and every number in every string is grounded in `input`. */

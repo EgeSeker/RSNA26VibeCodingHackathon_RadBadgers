@@ -8,7 +8,8 @@
  * - results that arrive after a sim.reset, or vetoes for naps no longer planned, are dropped.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AppState, LoggedAction } from '@/lib/types';
+import { WeeklySummarySchema } from '@/lib/actions';
+import type { AppState, LoggedAction, WeeklySummary } from '@/lib/types';
 import { briefCacheKey, type AiBriefResult, type BriefInput, type BriefLlm } from '@/ai/brief';
 import { resetCacheForTests } from '@/ai/cache';
 import type { SummaryLlm } from '@/ai/summary';
@@ -61,22 +62,26 @@ beforeEach(() => { vi.stubEnv('AI_PROVIDER', 'mock'); });
 afterEach(() => { stop?.(); stop = undefined; vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 afterAll(() => { stopClockLoop(); resetScenarioRunnerForTests(); resetCacheForTests(); });
 
-/** Lines and a summary built only from numbers and times in the inputs (what a careful model writes). */
+/**
+ * Lines and a summary built only from numbers and times in the inputs (what a careful model
+ * writes). A brief with vetoes names their scanners in its last line, as the guard requires.
+ */
 function briefFor(i: BriefInput, vetoes: BriefLlm['vetoes'] = []): BriefLlm {
+  const vetoed = [...new Set(vetoes.map((v) => i.plannedNaps.find((n) => n.napId === v.napId)?.scannerId ?? v.napId))];
   return {
     lines: [
       `AI: PowerNap plans ${i.plannedNapCount} naps today, about ${i.plannedKwhTotal} kWh projected.`,
       `Scanners waking from last night are ready by ${i.wakingFromOvernight[0].readyAt}.`,
       `${i.alwaysReady[0]} stays always ready.`,
       `${i.openConcernCount} patient concerns are open; the first is due by ${i.firstResolveBy}.`,
-      'Check the card before accepting a nap after a long exam.',
+      vetoed.length ? `${vetoed.join(' and ')} stays ready over lunch: the exam before may run long.` : 'Check the card before accepting a nap after a long exam.',
     ],
     vetoes,
   };
 }
 function summaryFor(i: SummaryInput): SummaryLlm {
   return {
-    care: `AI: ${i.care.slotsRescued} freed slots were filled in ${i.days} days, with ${i.care.patientDelaysToday} patient delays caused by PowerNap today.`,
+    care: `AI: ${i.care.slotsRescued} freed slots were filled in ${i.days} days. PowerNap caused ${i.care.patientDelaysToday} patient delays today.`,
     cost: `Finished naps saved ${i.cost.savedKwh} kWh, about $${i.cost.savedUsd} at $${i.cost.usdPerKwh} per kWh.`,
     carbon: `That avoided ${i.carbon.savedKgCo2} kg CO2 at ${i.carbon.kgCo2PerKwh} kg CO2 per kWh, EPA's factor for electricity used.`,
     actions: ['Review declined cards at the weekly huddle.', 'Adopt the top prep tip.', 'Remind patients to send concerns early.'],
@@ -116,7 +121,8 @@ describe('the day brief from the cache', () => {
     const veto = { napId: 'nap-MR-1-MR-1-1201-1300', mode: 'veto' as const, reason: 'The exam before has an open pain concern and may run long.' };
     start({ cache: { [req.key]: briefFor(input, [veto]) } });
     const s630 = await play('06:30');
-    expect(s630.brief).toEqual({ lines: briefFor(input).lines, source: 'cache', at: at('06:30') });
+    expect(s630.brief).toEqual({ lines: briefFor(input, [veto]).lines, source: 'cache', at: at('06:30') });
+    expect(s630.brief!.lines[4]).toMatch(/^MR-1 /);
     const nap = s630.naps.find((n) => n.id === veto.napId)!;
     expect(nap.status).toBe('vetoed');
     expect(nap.reasons).toContain('brief_veto');
@@ -130,17 +136,33 @@ describe('the day brief from the cache', () => {
     expect(actionsOf(end, 'ai.brief')).toHaveLength(2);
   }, 60_000);
 
-  it('drops a result that arrives after a sim.reset', async () => {
-    let resolve!: (r: AiBriefResult | null) => void;
+  it('drops a result that arrives after a sim.reset, even once a new template with the same time is stored', async () => {
+    const pending: ((r: AiBriefResult | null) => void)[] = [];
     start();
-    setBriefAiForTests(() => new Promise((r) => { resolve = r; }));
+    setBriefAiForTests(() => new Promise((r) => { pending.push(r); }));
     await play('06:30');
-    const template = getState().brief!;
+    const oldTemplate = getState().brief!;
     dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'autoplay' }, 'presenter');
-    resolve({ brief: { lines: ['late'], source: 'llm', at: template.at }, vetoes: [] });
+    // The new run reaches 6:30 again: its own template is stored, at the very same sim time.
+    const s630 = await play('06:30');
+    expect(s630.brief).toMatchObject({ source: 'fallback', at: oldTemplate.at });
+    expect(pending).toHaveLength(2);
+    const nap = 'nap-MR-1-MR-1-1201-1300';
+    expect(s630.naps.find((n) => n.id === nap)!.status).toBe('planned');
+
+    // The result started before the reset (with a veto built from the old run's state) arrives now.
+    pending[0]({
+      brief: { lines: ['late', 'from', 'before', 'the', 'reset'], source: 'llm', at: oldTemplate.at },
+      vetoes: [{ napId: nap, mode: 'veto', reason: 'The exam before may run long.' }],
+    });
     await settle();
-    expect(getState().brief).toBeUndefined();
-    expect(actionsOf(getState(), 'ai.brief')).toEqual([]);
+    const s = getState();
+    expect(s.brief).toEqual(s630.brief);
+    expect(actionsOf(s, 'ai.brief').map((l) => (l.action as { brief: { source: string } }).brief.source)).toEqual(['fallback']);
+    expect(actionsOf(s, 'nap.veto')).toEqual([]);
+    expect(s.naps.find((n) => n.id === nap)!.status).toBe('planned');
+    pending[1](null);
+    await settle();
   }, 60_000);
 
   it('applies a veto only to a nap still planned or offered when the result arrives', async () => {
@@ -180,19 +202,23 @@ describe('the weekly summary from the cache', () => {
     expect(impactViews(getState()).trends.sourceLabel).toBe('Template');
   }, 60_000);
 
-  it('drops a summary that arrives after a sim.reset, and asks again once per sim day', async () => {
-    let resolve!: (r: null) => void;
+  it('drops a real AI summary that arrives after a sim.reset, and asks again once per sim day', async () => {
+    let resolve!: (r: WeeklySummary | null) => void;
     let calls = 0;
-    start();
-    setSummaryAiForTests(() => { calls += 1; return new Promise((r) => { resolve = r as never; }); });
+    const seen = start();
+    setSummaryAiForTests(() => { calls += 1; return new Promise((r) => { resolve = r; }); });
     await play();
     expect(calls).toBe(1);
     advance(at('19:30'));
     await settle();
     expect(calls).toBe(1);
+    const req = seen.find((r) => r.job === 'summary')!;
+    const late: WeeklySummary = { ...summaryFor(req.input as SummaryInput), source: 'llm', at: req.at };
+    expect(WeeklySummarySchema.safeParse(late).success).toBe(true);   // a result that would be stored
     dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'autoplay' }, 'presenter');
-    resolve(null);
+    resolve(late);
     await settle();
     expect(getState().weeklySummary).toBeUndefined();
+    expect(actionsOf(getState(), 'ai.summary')).toEqual([]);
   }, 60_000);
 });

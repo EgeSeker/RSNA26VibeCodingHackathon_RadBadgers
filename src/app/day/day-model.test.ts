@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppState } from '@/lib/types';
 import { ELENA_TEXT, ELENA_TOKEN, MARCUS_TEXT, MARCUS_TOKEN, advanceTo, apply, seedAt } from '@/server/test-helpers';
+import { vetoSentences } from '@/components/shared/nap-copy';
 import { dayLanes, dayWindow, hourTicks, pct } from './day-model';
 
 const lane = (s: AppState, id: string) => dayLanes(s, s.clock.now).find((l) => l.scanner.id === id)!;
@@ -46,6 +47,36 @@ describe('day board model', () => {
     const l = lane(seedAt('12:00'), 'CT-ED');
     expect(l.naps).toEqual([]);
     expect(l.whyNot).toEqual([]);
+  });
+
+  it('a nap the day brief vetoed leaves a "Why not?" marker on its gap, from reason codes (§13)', () => {
+    const napId = 'nap-MR-1-MR-1-1201-1300';
+    let s = seedAt('06:30');
+    expect(s.naps.find((n) => n.id === napId)?.status).toBe('planned');
+    expect(lane(s, 'MR-1').whyNot.some((m) => m.code === 'brief_veto')).toBe(false);
+    s = apply(s, { type: 'nap.veto', napId, mode: 'veto', reason: 'The exam before may run long.' }, 'ai').state;
+
+    for (const t of ['06:30', '11:50', '12:10']) {
+      s = advanceTo(s, t);
+      const l = lane(s, 'MR-1');
+      expect(l.naps.some((n) => n.nap.id === napId)).toBe(false);
+      const mark = l.whyNot.find((m) => m.code === 'brief_veto');
+      expect(mark, t).toBeDefined();
+      if (mark?.code !== 'brief_veto') return;
+      expect(mark.nap.id).toBe(napId);
+      expect(mark.gapEnd).toBe('2026-12-01T13:00:00-06:00');
+      expect(mark.width).toBeGreaterThan(0);
+      expect(vetoSentences(mark.nap, l.scanner)).toEqual([
+        'Removed by the day brief', 'The patient before may run long (open comfort, pain or transfer concern)',
+      ]);
+    }
+  });
+
+  it('drops the veto marker once the exam after the gap is cancelled (the engine plans the new gap)', () => {
+    const napId = 'nap-MR-1-MR-1-1201-1300';
+    let s = apply(seedAt('06:30'), { type: 'nap.veto', napId, mode: 'veto', reason: 'x' }, 'ai').state;
+    s = apply(s, { type: 'slot.cancel', slotId: 'MR-1-1201-1300' }, 'Kim S.').state;
+    expect(lane(s, 'MR-1').whyNot.some((m) => m.code === 'brief_veto')).toBe(false);
   });
 });
 

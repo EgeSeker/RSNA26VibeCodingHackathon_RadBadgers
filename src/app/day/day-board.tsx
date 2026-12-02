@@ -10,7 +10,7 @@ import { ArrowRightLeft, CircleCheck, Moon, MoonStar, ShieldCheck, ShieldQuestio
 import Link from 'next/link';
 import { useState } from 'react';
 import { Header } from '@/components/shared/header';
-import { MODALITY_LABEL, refusalSentence, shortScannerName } from '@/components/shared/nap-copy';
+import { MODALITY_LABEL, refusalSentence, shortScannerName, vetoSentences } from '@/components/shared/nap-copy';
 import { READINESS_STYLE } from '@/components/shared/readiness-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppState } from '@/hooks/use-app-state';
@@ -95,16 +95,21 @@ function LaneRow({ lane, state }: { lane: Lane; state: AppState }) {
       <div className="relative flex-1">
         {/* Track: slots and naps */}
         <div className="relative h-10">
-          {lane.whyNot.map((m) => (
-            <div
-              key={`${m.gapStart}-${m.code}`}
-              className="absolute inset-y-2 flex items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500"
-              style={{ left: `${m.left}%`, width: `${m.width}%` }}
-              title={`Why not? ${refusalSentence({ scannerId: scanner.id, gapStart: m.gapStart, gapEnd: m.gapEnd, code: m.code }, scanner, a)}`}
-            >
-              <ShieldQuestion className="size-4" aria-label="Why not?" />
-            </div>
-          ))}
+          {lane.whyNot.map((m) => {
+            const why = m.code === 'brief_veto'
+              ? `${vetoSentences(m.nap, scanner).join('. ')}. The day brief on the hub says why`
+              : refusalSentence({ scannerId: scanner.id, gapStart: m.gapStart, gapEnd: m.gapEnd, code: m.code }, scanner, a);
+            return (
+              <div
+                key={`${m.gapStart}-${m.code}`}
+                className="absolute inset-y-2 flex items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500"
+                style={{ left: `${m.left}%`, width: `${m.width}%` }}
+                title={`Why not? ${why}`}
+              >
+                <ShieldQuestion className="size-4" aria-label="Why not?" />
+              </div>
+            );
+          })}
           {lane.naps.map((n) => <NapBlock key={n.nap.id} n={n} />)}
           {lane.slots.map((b) => <SlotBlock key={b.slot.id} b={b} />)}
         </div>
