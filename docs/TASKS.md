@@ -20,62 +20,62 @@ Everyone can start immediately after the 30-minute contracts session: use `data/
 Owns `src/lib`, `src/server`, `data`, `scripts`, `/`, `/api`.
 
 **P0**
-- [ ] Scaffold Next.js, `npm run check` (with the `Date.now(` guard), `npm test`, `npm run demo` (P0-1)
-- [ ] `store.dispatch`, reducers (`concerns`, `slots`, `naps`, `sim`), action log, `globalThis` singleton
-- [ ] Sim clock (1×, 60×, 300×, pause, `sim.jump`, `sim.reset`)
-- [ ] `gen-seed.ts`: 6 scanners, ~60 slots, ~150 past concerns, 7 days of history, 6 standby patients. Fixed IDs for Marcus, Elena, Priya
-- [ ] `/api/state` (versioned polling) and `/api/actions` (zod, rate limit)
-- [ ] Demo hub `/` with role links, QR, sim controls, scenario picker
-- [ ] Scenario runner and `a-day-at-lakeside.json`, autoplay and interactive modes (P0-9)
-- [ ] Reducer for `gap.release` and `slot.backfill` (the L4 plumbing used by B and C)
+- [x] Scaffold Next.js, `npm run check` (with the `Date.now(` guard), `npm test`, `npm run demo` (P0-1)
+- [x] `store.dispatch`, reducers (`concerns`, `slots`, `naps`, `sim`), action log, `globalThis` singleton
+- [x] Sim clock (1×, 60×, 300×, pause, `sim.jump`, `sim.reset`)
+- [x] `gen-seed.ts`: 6 scanners, ~60 slots, ~150 past concerns, 7 days of history, 6 standby patients. Fixed IDs for Marcus, Elena, Priya
+- [x] `/api/state` (versioned polling) and `/api/actions` (zod, rate limit)
+- [x] Demo hub `/` with role links, QR, sim controls, scenario picker
+- [x] Scenario runner and `a-day-at-lakeside.json`, autoplay and interactive modes (P0-9)
+- [x] Reducer for `gap.release` and `slot.backfill` (the L4 plumbing used by B and C)
 
 **Extra (P1/P2, all optional and independent)**
-- [ ] `bake-ai` script and `data/ai-cache.json` (P1-10)
-- [ ] Second scenario `no-standby.json` (T8)
-- [ ] Overnight tuck-in end-of-day prompt wiring (P1-11)
-- [ ] STAT add-on action and early-wake plumbing (P1-15)
-- [ ] Public deployment container and QR for judges (P2-18)
-- [ ] FHIR-shaped read-only export (P2-19)
+- [x] `bake-ai` script and `data/ai-cache.json` (P1-10)
+- [x] Second scenario `no-standby.json` (T8)
+- [x] Overnight tuck-in end-of-day prompt wiring (P1-11)
+- [x] STAT add-on action and early-wake plumbing (P1-15)
+- [x] Public deployment container and QR for judges (P2-18)
+- [x] FHIR-shaped read-only export (P2-19)
 
 ## Person B — HeadsUp
 
 Owns `src/app/p`, `src/app/board`, `src/ai/triage.ts`, `src/ai/fallback.ts`, `src/engine/readiness.ts`.
 
-- [ ] `/p/[token]` intake: chips, free text (600-char cap), EN/ES, safety banners (P0-2)
-- [ ] Status tracker: Received → Nurse reviewing → Plan ready, with owner role and staff reply
-- [ ] Fallback triage: EN/ES keywords + routing table (§8.2), resolve-by rules (§8.3) (P0-3)
-- [ ] `/board`: columns, filters, countdowns, assign → resolve with `extraSetupMin`, fill-or-nap cards
-- [ ] `readiness.ts` with unit tests (ready, attention, blocked, overdue, no_response)
-- [ ] Live LLM triage with timeout, zod, fallback, `AI` / `offline rules` tag (P1-10)
-- [ ] Post-visit feedback tap; "Good to know before your scan" block for adopted tips
-- [ ] Blocked-slot hatching data for L5 (P1-12)
+- [x] `/p/[token]` intake: chips, free text (600-char cap), EN/ES, safety banners (P0-2)
+- [x] Status tracker: Received → Nurse reviewing → Plan ready, with owner role and staff reply
+- [x] Fallback triage: EN/ES keywords + routing table (§8.2), resolve-by rules (§8.3) (P0-3)
+- [x] `/board`: columns, filters, countdowns, assign → resolve with `extraSetupMin`, fill-or-nap cards
+- [x] `readiness.ts` with unit tests (ready, attention, blocked, overdue, no_response)
+- [x] Live LLM triage with timeout, zod, fallback, `AI` / `offline rules` tag (P1-10)
+- [x] Post-visit feedback tap; "Good to know before your scan" block for adopted tips
+- [x] Blocked-slot hatching data for L5 (P1-12)
 
 ## Person C — PowerNap
 
 Owns `src/engine/{gaps,powernap,backfill}.ts`, `src/app/tech`, `src/app/day`.
 
-- [ ] Golden tests T1–T8 first (P0-4)
-- [ ] `gaps.ts`, `powernap.ts` (state choice, confidence), `validateNap` hard constraints
-- [ ] `backfill.ts` ranking and fit rules
-- [ ] `/tech/[scannerId]`: nap card with accept, decline-with-reason, wake countdown, `Wake now`, realized kWh (P0-5)
-- [ ] `/day` timeline: lanes, readiness colors, naps, wake markers, now-line (P0-6)
-- [ ] L2: `extraSetupMin` moves wake earlier (T1 → T2), card says why (P0-7)
-- [ ] L3 confidence, "Why?" and "Why not?" from reason codes
-- [ ] Tech heads-up prep checklist (P1-12)
-- [ ] Power trace per scanner (P1-16)
+- [x] Golden tests T1–T8 first (P0-4)
+- [x] `gaps.ts`, `powernap.ts` (state choice, confidence), `validateNap` hard constraints
+- [x] `backfill.ts` ranking and fit rules
+- [x] `/tech/[scannerId]`: nap card with accept, decline-with-reason, wake countdown, `Wake now`, realized kWh (P0-5)
+- [x] `/day` timeline: lanes, readiness colors, naps, wake markers, now-line (P0-6)
+- [x] L2: `extraSetupMin` moves wake earlier (T1 → T2), card says why (P0-7)
+- [x] L3 confidence, "Why?" and "Why not?" from reason codes
+- [x] Tech heads-up prep checklist (P1-12)
+- [x] Power trace per scanner (P1-16)
 
 ## Person D — Impact and story
 
 Owns `src/engine/metrics.ts`, `src/app/impact`, `src/app/about`, `src/ai/{brief,summary}.ts`, README, video, pitch.
 
-- [ ] `metrics.ts` with tests: realized vs projected kWh, cost, CO2, capture rate, slots rescued, 0 patient delays (P0-8)
-- [ ] `/impact`: counters, leaderboard (CT-ED exempt), Care · Cost · Carbon
-- [ ] `/about`: how it works, editable assumptions, sources, limits, "simulated" statement
-- [ ] Trends and prep suggestions with Adopt (P1-13)
+- [x] `metrics.ts` with tests: realized vs projected kWh, cost, CO2, capture rate, slots rescued, 0 patient delays (P0-8)
+- [x] `/impact`: counters, leaderboard (CT-ED exempt), Care · Cost · Carbon
+- [x] `/about`: how it works, editable assumptions, sources, limits, "simulated" statement
+- [x] Trends and prep suggestions with Adopt (P1-13)
 - [x] Day brief and weekly summary with number grounding and template fallback
-- [ ] What-if projection (P1-17)
-- [ ] `docs/DECISIONS.md`, `docs/BUILD_LOG.md`, README checklist (§15), maintain `docs/PITCH.md`
-- [ ] Video: script, record Tue evening at 1280×720, re-record Wed only if needed
+- [x] What-if projection (P1-17)
+- [x] `docs/DECISIONS.md`, `docs/BUILD_LOG.md`, README checklist (§15), maintain `docs/PITCH.md`
+- [x] Video: script and a narrated 2:52 draft (`docs/media/demo-video-draft.webm`, synthetic voice). [ ] Final cut with a human voice, if wanted, and the upload are Wednesday human steps
 
 ## Shared seams (no waiting required)
 
@@ -99,8 +99,8 @@ Owns `src/engine/metrics.ts`, `src/app/impact`, `src/app/about`, `src/ai/{brief,
 
 ## Polish pass (Juhi, Tue 1:00–5:00 PM, after the feature freeze approaches)
 
-- [ ] One consistent look across all views: spacing, type scale, shadcn defaults unchanged
-- [ ] 1280×720 check on every staff view, 390 px on the patient page
-- [ ] Status icons plus labels, not color alone; empty and loading states
-- [ ] `?present=1` presenter mode
-- [ ] Screenshots and the 60-second GIF for the README (hand to Hongkun)
+- [x] One consistent look across all views: spacing, type scale, shadcn defaults unchanged
+- [x] 1280×720 check on every staff view, 390 px on the patient page
+- [x] Status icons plus labels, not color alone; empty and loading states
+- [x] `?present=1` presenter mode
+- [x] Screenshots and the 60-second GIF for the README (hand to Hongkun)

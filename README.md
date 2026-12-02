@@ -27,7 +27,7 @@ Play the scripted day yourself (under three minutes at 300×, no network needed)
 
 1. `npm run demo`, then open http://localhost:3000.
 2. On the hub, pick **A day at Lakeside**, choose **Autoplay**, press **Reset day**, choose **300×**, then **Play**.
-3. Watch Elena's pacemaker question get caught at 8:20 AM and her slot filled from the standby list, the 10:15 AM eco nap, and Marcus's comfort plan moving the MRI 2 wake-up from 1:35 to 1:25 PM.
+3. Watch Elena's pacemaker question get caught at 8:20 AM and her slot filled from the standby list, the 10:15 AM eco nap, and Marcus's comfort plan moving MRI 2's lunch nap from ready 1:55 to ready 1:45 PM (wake-up now starts 1:25 PM).
 4. At 7:05 PM open **/impact**: 12.2 kWh saved today from the three daytime naps, 1 slot rescued, and **0 patient delays caused by PowerNap**.
 
 Choose **Interactive** instead to click the staff steps yourself; the hub names each one.

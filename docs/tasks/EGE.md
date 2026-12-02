@@ -7,11 +7,11 @@ Workstream A, plus the engine files of C. Spec: `CLAUDE.md`. Start each session 
 
 ## Phase 0 — Contracts (Mon 9:00 AM, 30 min, with the team)
 
-- [ ] Scaffold with `create-next-app@latest` (TypeScript, Tailwind, App Router). Add shadcn/ui, lucide-react, Recharts, zod, Vitest, qrcode.
-- [ ] Write `src/lib/types.ts` from §6, `src/lib/actions.ts` (zod union), `src/lib/config.ts` (§7.1 constants, env).
-- [ ] Write a tiny `data/seed.json`: 6 scanners, Marcus's slot (2:10 PM on MR-2), Elena's slot, a few concerns.
-- [ ] Add npm scripts: `dev`, `check` (typecheck, lint, tests, grep guard for `Date.now(` / `new Date()` outside `clock.ts`), `test`, `seed`, `bake-ai`, `demo`.
-- [ ] Commit, tag `demo-safe-0`, and tell the team to branch.
+- [x] Scaffold with `create-next-app@latest` (TypeScript, Tailwind, App Router). Add shadcn/ui, lucide-react, Recharts, zod, Vitest, qrcode.
+- [x] Write `src/lib/types.ts` from §6, `src/lib/actions.ts` (zod union), `src/lib/config.ts` (§7.1 constants, env).
+- [x] Write a tiny `data/seed.json`: 6 scanners, Marcus's slot (2:10 PM on MR-2), Elena's slot, a few concerns.
+- [x] Add npm scripts: `dev`, `check` (typecheck, lint, tests, grep guard for `Date.now(` / `new Date()` outside `clock.ts`), `test`, `seed`, `bake-ai`, `demo`.
+- [x] Commit, tag `demo-safe-0`, and tell the team to branch.
 
 Done when: everyone can import the types and load the seed.
 
@@ -38,10 +38,10 @@ Done when: T1–T8 pass and `npm run check` is green. T1 → T2 must move wake f
 
 ## Phase 3 — Seed and scenario (Tue morning, M2)
 
-- [ ] `scripts/gen-seed.ts`: seeded RNG, fixed demo date 2026-12-01, ~60 slots, 7 days of history, ~150 past concerns, 6 standby patients. Fixed IDs for Marcus, Elena, Priya, Lakeside scanners.
-- [ ] Scenario runner (`src/server/scenario.ts`): timed actions, autoplay and interactive modes, `"p1": true` rows skipped until built.
-- [ ] `data/scenarios/a-day-at-lakeside.json` following the table in §11.
-- [ ] Verify the whole day plays hands-free, and that `sim.reset` restores everything.
+- [x] `scripts/gen-seed.ts`: seeded RNG, fixed demo date 2026-12-01, ~60 slots, 7 days of history, ~150 past concerns, 6 standby patients. Fixed IDs for Marcus, Elena, Priya, Lakeside scanners.
+- [x] Scenario runner (`src/server/scenario.ts`): timed actions, autoplay and interactive modes, `"p1": true` rows skipped until built.
+- [x] `data/scenarios/a-day-at-lakeside.json` following the table in §11.
+- [x] Verify the whole day plays hands-free, and that `sim.reset` restores everything.
 
 Done when: autoplay runs 6:30 AM to 7:05 PM with no errors. Tag `demo-safe-2`.
 
@@ -59,14 +59,14 @@ Do these in this order. Each is independent; stop wherever time runs out.
 
 ## Phase 5 — Wednesday
 
-- [ ] Production build from `npm run demo`, `AI_PROVIDER=mock` verified with Wi-Fi off.
-- [ ] Merge final fixes, tag `demo-safe-3`, confirm the repo is public and the README is accurate.
+- [x] Production build from `npm run demo` with `AI_PROVIDER=mock` and no API key: scripted day plays end to end, no console errors (Dec 2, 00:20). Not yet repeated with Wi-Fi physically off.
+- [ ] Merge final fixes, tag `demo-safe-3` (done overnight), confirm the repo is public (human step) and the README is accurate.
 - [ ] Submit by 11:30 AM CT.
 
 ## Hand-off from Shambavi (Dec 1)
 
 - [x] Review and merge `shambavi/headsup` (HeadsUp pages, `src/ai/fallback.ts`, `src/engine/readiness.ts`). The only core file it touches is the documented one-line triage switch in `src/server/triage.ts`. *(Ege, Dec 1: merged into main.)*
-- [ ] `npm run bake-ai` (your `scripts/bake-ai.ts`): live AI triage now caches by `cacheKey('triage', input)` from `src/ai/cache.ts`, and `cacheEntries()` returns everything cached. Writing those entries for Elena's and Marcus's scripted inputs to `data/ai-cache.json` makes the demo show `AI` results offline with AI_PROVIDER=mock. Easiest route: run the scenario on a server with AI_PROVIDER=anthropic, then dump `cacheEntries()`.
+- [x] `npm run bake-ai` (your `scripts/bake-ai.ts`): live AI triage now caches by `cacheKey('triage', input)` from `src/ai/cache.ts`, and `cacheEntries()` returns everything cached. Writing those entries for Elena's and Marcus's scripted inputs to `data/ai-cache.json` makes the demo show `AI` results offline with AI_PROVIDER=mock. Easiest route: run the scenario on a server with AI_PROVIDER=anthropic, then dump `cacheEntries()`.
 - [x] `src/server/reducers/concerns.ts` still imports `chipLabels` from `../fallback-stub`. Switch it to `@/ai/fallback` (same labels). Then `fallback-stub.ts` and its test can be deleted. *(Ege, Dec 1: done in the merge.)*
 
 ## Rules to keep in mind
