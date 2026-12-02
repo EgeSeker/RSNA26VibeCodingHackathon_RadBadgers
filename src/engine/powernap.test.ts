@@ -10,7 +10,7 @@ import { FIXTURE_GAP_DECISION_ELENA, FIXTURE_NAP_T1, FIXTURE_NAP_T2, FIXTURE_NAP
 import { addDays, atLocal, minutesBetween, toMs } from '../lib/format.ts';
 import type { AppState, Concern, ConcernCategory, Nap, NapPlan, Slot } from '../lib/types.ts';
 import {
-  advanceNaps, confidenceFor, extraSetupFor, napIntervalAt, napOptions, pickOption, planNaps, readyByFor,
+  advanceNaps, confidenceFor, elapsedSavingKwh, extraSetupFor, napIntervalAt, napOptions, pickOption, planNaps, readyByFor,
   realizedKwhFor,
 } from './powernap.ts';
 import { findGaps } from './gaps.ts';
@@ -593,6 +593,15 @@ describe('realizedKwhFor and napIntervalAt', () => {
   it('uses actual minutes and is never negative', () => {
     kwhClose(realizedKwhFor(FIXTURE_NAP_T2, mr2, at('13:25')), 9.03);
     expect(realizedKwhFor(FIXTURE_NAP_T2, mr2, at('12:00'))).toBe(0);
+  });
+  it('elapsedSavingKwh counts resting minutes so far and takes wakeKwh off only as the wake draws it', () => {
+    kwhClose(elapsedSavingKwh(FIXTURE_NAP_T2, mr2, at('12:50')), 8.6 * 28 / 60);
+    kwhClose(elapsedSavingKwh(FIXTURE_NAP_T2, mr2, at('13:40')), 9.03);
+    expect(elapsedSavingKwh(FIXTURE_NAP_T2, mr2, at('12:00'))).toBe(0);
+    const withWake = { ...mr2, lowPower: mr2.lowPower.map((lp) => (lp.id === 'standby' ? { ...lp, wakeKwh: 0.6 } : lp)) };
+    kwhClose(elapsedSavingKwh(FIXTURE_NAP_T2, withWake, at('13:25')), 9.03);          // wake not begun
+    kwhClose(elapsedSavingKwh(FIXTURE_NAP_T2, withWake, at('13:35')), 9.03 - 0.3);    // half of a 20-min wake
+    kwhClose(elapsedSavingKwh(FIXTURE_NAP_T2, withWake, at('14:00')), realizedKwhFor(FIXTURE_NAP_T2, withWake, at('13:25')));
   });
   it('interval runs from the gap start to readyAt', () => {
     expect(napIntervalAt(FIXTURE_NAP_T1)).toEqual({ from: at('12:20'), to: at('13:55') });

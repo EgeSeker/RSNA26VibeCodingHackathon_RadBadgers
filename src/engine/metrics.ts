@@ -18,7 +18,7 @@ import {
   EXEMPT_DECLINE_REASONS, type AppState, type Concern, type ConcernCategory, type DaySummary, type ISO, type Nap,
   type NapStatus, type Scanner, type ScannerProfile, type Slot,
 } from '../lib/types.ts';
-import { realizedKwhFor } from './powernap.ts';
+import { elapsedSavingKwh } from './powernap.ts';
 import { dateOf } from './time.ts';
 
 // ── Nap classification ──────────────────────────────────────────────────────
@@ -58,14 +58,16 @@ export function napMissedKwh(nap: Nap): number {
 
 /**
  * Live counter for the tech console (Juhi's /tech): kWh saved so far by a nap that is
- * resting or waking, from the same engine function that books `realizedKwh` when the nap
- * ends, so the counter and the final number agree. A finished nap returns its realized kWh.
+ * resting or waking. It uses `elapsedSavingKwh` (powernap.ts), the same minute-by-minute rule
+ * the power trace draws, so the counter and the trace agree, and once the wake is over it
+ * reaches the `realizedKwh` booked when the nap ends (same rounding, never negative). A
+ * profile's `wakeKwh` is taken off as the wake draws it, not before. A finished nap returns
+ * its realized kWh.
  */
 export function savedSoFarKwh(nap: Nap, scanner: Scanner | ScannerProfile, now: ISO): number {
   if (has(REALIZED_NAP_STATUSES, nap.status)) return nap.realizedKwh ?? 0;
   if (nap.status !== 'napping' && nap.status !== 'waking') return 0;
-  const until = toMs(now) < toMs(nap.wakeStart) ? now : nap.wakeStart;
-  return realizedKwhFor(nap, scanner, until);
+  return Math.max(0, Math.round(elapsedSavingKwh(nap, scanner, now) * 1000) / 1000);
 }
 
 // ── Energy, cost, carbon ────────────────────────────────────────────────────

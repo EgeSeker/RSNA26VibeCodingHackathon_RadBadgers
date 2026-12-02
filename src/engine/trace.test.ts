@@ -13,7 +13,7 @@ import { ensureScenarioRunner, resetScenarioRunnerForTests } from '../server/sce
 import { dispatch, getState, resetStoreForTests } from '../server/store.ts';
 import { at } from '../server/test-helpers.ts';
 import { impactSnapshot, savedSoFarKwh } from './metrics.ts';
-import { realizedKwhFor } from './powernap.ts';
+import { elapsedSavingKwh, realizedKwhFor } from './powernap.ts';
 import { powerTrace, savingBucket, TRACE_STEP_MIN, type PowerTrace } from './trace.ts';
 
 const KWH = 0.01;                 // §7.5: kWh within ±0.01
@@ -44,6 +44,7 @@ const traceNap = (t: PowerTrace, id: string) => {
 };
 
 describe('power trace on the scripted day (a-day-at-lakeside)', () => {
+  let six: AppState;       // 6:00 AM, right after reset: last night's tuck-ins are still resting
   let noon: AppState;      // 12:45 PM: MR-2 resting in standby (T2), CT-1 in shutdown (T5)
   let evening: AppState;   // 7:05 PM: the day's naps are done, tonight's tuck-ins are resting
 
@@ -52,6 +53,7 @@ describe('power trace on the scripted day (a-day-at-lakeside)', () => {
     resetScenarioRunnerForTests();
     ensureScenarioRunner();
     dispatch({ type: 'sim.reset', scenario: 'a-day-at-lakeside', mode: 'autoplay' }, 'presenter');
+    six = getState();
     advance(at('12:45'));
     noon = getState();
     advance(at('19:05'));
@@ -173,6 +175,19 @@ describe('power trace on the scripted day (a-day-at-lakeside)', () => {
     expect(whole).toBeCloseTo(tonight.projectedKwh, 3);
   });
 
+  it("6:00 AM: last night's MR-2 standby is still resting, realized since midnight and booked on Nov 30", () => {
+    const t = powerTrace(six, 'MR-2');
+    const last = t.naps[0];
+    expect(last).toMatchObject({ status: 'napping', kind: 'overnight', countsOn: NOV_30, restFrom: at('00:00'), restTo: at('06:25') });
+    expect(toMs(last.readyAt)).toBe(toMs(at('06:45')));
+    expect(last.realizedKwh).toBeCloseTo(8.6 * 360 / 60, 6);   // midnight → 6:00 AM
+    expect(last.inProgressKwh).toBeCloseTo(8.6 * 25 / 60, 6);  // 6:00 → 6:25 AM
+    // Nothing of it is in today's "Energy saved today", now or when it ends.
+    const snap = impactSnapshot(six, resolveAssumptions(six.assumptions));
+    expect(snap.today.leaderboard.find((r) => r.scannerId === 'MR-2')!.realizedKwh).toBe(0);
+    expect(snap.today.energy.inProgressKwh).toBe(0);
+  });
+
   it('CT-ED is always ready: a flat line at its ready power, no naps, nothing saved', () => {
     const t = powerTrace(evening, 'CT-ED');
     expect(t.alwaysReady).toBe(true);
@@ -230,6 +245,33 @@ describe('power trace on the scripted day (a-day-at-lakeside)', () => {
     expect(pointAt(t, '12:45').realizedKw).toBeCloseTo(4.3, 9);
     expect(pointAt(t, '12:45').projectedKw).toBeCloseTo(4.3, 9);
     expect(area(t, 'realizedKw')).toBeCloseTo(t.realizedKwh, 6);
+  });
+
+  it("with a profile wakeKwh, a running nap's trace and the /tech live counter still agree, resting and waking", () => {
+    // No shipped profile sets wakeKwh, so give MR-2's standby one (0.6 kWh over its 20-minute wake).
+    const withWake = (base: AppState, now: string, status: Nap['status']) => {
+      const s = structuredClone(base);
+      s.clock = { ...s.clock, now: at(now) };
+      const mr2 = scannerOf(s, 'MR-2');
+      mr2.lowPower = mr2.lowPower.map((lp) => (lp.id === 'standby' ? { ...lp, wakeKwh: 0.6 } : lp));
+      const nap = napOf(s, (n) => n.id === MARCUS_NAP);
+      nap.status = status;
+      return { s, mr2, nap, trace: traceNap(powerTrace(s, 'MR-2'), MARCUS_NAP) };
+    };
+    // 12:45 PM, resting: nothing of the wake is drawn yet. 8.6 kW × 23 min = 3.297 kWh on both.
+    const resting = withWake(noon, '12:45', 'napping');
+    expect(resting.trace.realizedKwh).toBeCloseTo(8.6 * 23 / 60, 6);
+    expect(savedSoFarKwh(resting.nap, resting.mr2, resting.s.clock.now)).toBeCloseTo(resting.trace.realizedKwh, 3);
+    expect(elapsedSavingKwh(resting.nap, resting.mr2, resting.s.clock.now)).toBeCloseTo(resting.trace.realizedKwh, 9);
+    // 1:30 PM, waking for 5 of 20 minutes: the full rest (63 min) less a quarter of 0.6 kWh = 8.88 kWh.
+    const waking = withWake(noon, '13:30', 'waking');
+    expect(waking.trace.realizedKwh).toBeCloseTo(8.6 * 63 / 60 - 0.15, 6);
+    expect(savedSoFarKwh(waking.nap, waking.mr2, waking.s.clock.now)).toBeCloseTo(waking.trace.realizedKwh, 3);
+    expect(elapsedSavingKwh(waking.nap, waking.mr2, waking.s.clock.now)).toBeCloseTo(waking.trace.realizedKwh, 9);
+    // Once ready (1:45 PM), the counter reaches what is booked when the nap ends: 9.03 − 0.6.
+    const ready = withWake(noon, '13:45', 'waking');
+    expect(savedSoFarKwh(ready.nap, ready.mr2, ready.s.clock.now)).toBe(realizedKwhFor(ready.nap, ready.mr2, ready.nap.wakeStart));
+    expect(ready.trace.realizedKwh).toBeCloseTo(realizedKwhFor(ready.nap, ready.mr2, ready.nap.wakeStart), 3);
   });
 
   it("charges a profile's wakeKwh during the wake, so a finished nap still equals realizedKwhFor", () => {

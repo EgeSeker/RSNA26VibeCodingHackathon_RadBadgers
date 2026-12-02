@@ -161,6 +161,36 @@ export function realizedKwhFor(nap: Nap, scanner: Scanner | ScannerProfile, woke
   return Math.max(0, round3(restSavingKw(scanner, lp) * minutes / 60 - (lp.wakeKwh ?? 0)));
 }
 
+/**
+ * When a profile's optional `wakeKwh` is drawn: evenly over the wake (wakeStart → readyAt),
+ * or over its first minute for an instant wake. Epoch ms, [from, to).
+ */
+export function wakeDrawWindowMs(nap: Pick<Nap, 'wakeStart' | 'readyAt'>): [number, number] {
+  const from = toMs(nap.wakeStart);
+  return [from, Math.max(toMs(nap.readyAt), from + MIN)];
+}
+
+/**
+ * kWh a nap has saved by `at`, minute by minute: its resting minutes so far (napStart → the
+ * earlier of `at` and wakeStart) at `restSavingKw`, less the share of the profile's `wakeKwh`
+ * drawn so far (`wakeDrawWindowMs`). Not rounded or floored. Once the wake is over it equals
+ * `realizedKwhFor(nap, scanner, nap.wakeStart)` before that function's rounding and floor at 0.
+ * The one rule for the elapsed part of a running nap: the /tech live counter
+ * (`savedSoFarKwh` in metrics.ts) shows it and the power trace (trace.ts) draws it.
+ */
+export function elapsedSavingKwh(nap: Nap, scanner: Scanner | ScannerProfile, at: ISO): number {
+  const lp = scanner.lowPower.find((l) => l.id === nap.lowPowerId);
+  if (!lp) return 0;
+  const atMs = toMs(at);
+  const restMin = Math.max(0, (Math.min(atMs, toMs(nap.wakeStart)) - toMs(nap.napStart)) / MIN);
+  let kwh = restSavingKw(scanner, lp) * restMin / 60;
+  if (lp.wakeKwh) {
+    const [from, to] = wakeDrawWindowMs(nap);
+    kwh -= lp.wakeKwh * Math.min(1, Math.max(0, (atMs - from) / (to - from)));
+  }
+  return kwh;
+}
+
 // ── §7.3 hard constraints ───────────────────────────────────────────────────
 
 /** Is the scanner inside an accepted / napping / waking nap at `nowMs`? */

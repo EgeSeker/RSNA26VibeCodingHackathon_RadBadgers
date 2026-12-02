@@ -6,10 +6,11 @@
  * One model, one source. A nap draws its low-power state's kW only while resting
  * (napStart → wakeStart); entering and waking count at ready power, exactly as
  * `realizedKwhFor` in powernap.ts books a nap, and the saving rate is the same
- * `restSavingKw`. A profile's optional `wakeKwh` is charged as extra draw during the wake.
- * So a finished nap's area here equals its `realizedKwh` (trace.test.ts checks it), with one
- * documented difference: `realizedKwhFor` floors a nap at 0 and rounds to 3 decimals, the
- * trace does neither.
+ * `restSavingKw`. A profile's optional `wakeKwh` is charged as extra draw during the wake
+ * (`wakeDrawWindowMs`). So a finished nap's area here equals its `realizedKwh` (trace.test.ts
+ * checks it), with one documented difference: `realizedKwhFor` floors a nap at 0 and rounds to
+ * 3 decimals, the trace does neither. The elapsed part of a running nap follows the same rule
+ * as `elapsedSavingKwh`, which the /tech live counter shows, so the two always agree.
  *
  * Why one point per minute: every engine time sits on a whole minute (nap start rounded up,
  * wake start down, slots on 5-minute marks), so minute bins are exact. Five-minute bins would
@@ -27,14 +28,15 @@
  *
  * The day is local midnight to midnight in DEMO_TZ. A nap that crosses midnight (the overnight
  * tuck-in) is split between the two days by the minute. Note that metrics.ts books a whole nap
- * on the date it began (`napDate`), so a day's trace and /impact's "saved today" differ by
- * exactly those split parts and by the elapsed part of a nap still resting; `countsOn` on each
- * nap lets a screen reconcile the two.
+ * on the date it began (`napDate`), once it has ended, so a day's trace area and /impact's
+ * "Energy saved today" differ by exactly those split parts and by the elapsed part of a nap
+ * still resting. The area is therefore never called "saved today" on screen; `countsOn` and
+ * `readyAt` on each nap let a screen say where each part is booked.
  */
 import { addDays, toMs } from '../lib/format.ts';
 import type { AppState, ISO, Nap, NapStatus, Slot } from '../lib/types.ts';
 import { napDate } from './metrics.ts';
-import { restSavingKw } from './powernap.ts';
+import { restSavingKw, wakeDrawWindowMs } from './powernap.ts';
 import { dateOf, isoAt, localAt } from './time.ts';
 
 const MIN = 60_000;
@@ -81,6 +83,8 @@ export interface TraceNap {
   plannedKwh: number;
   /** Local date metrics.ts books this nap on (`napDate`: the date its gap began). */
   countsOn: string;
+  /** When the nap ends and is booked (the scanner is ready again), unclipped: it may lie after the day. */
+  readyAt: ISO;
 }
 
 export interface PowerTrace {
@@ -248,8 +252,8 @@ export function powerTrace(state: AppState, scannerId: string, date?: string): P
     book(napStart, wakeStart, restSavingKw(scanner, lp));
     if (lp.wakeKwh) {
       // Extra draw while waking, spread over the wake (or its first minute for an instant wake).
-      const end = Math.max(readyAt, wakeStart + MIN);
-      book(wakeStart, end, -lp.wakeKwh / ((end - wakeStart) / HOUR));
+      const [wFrom, wTo] = wakeDrawWindowMs(nap);
+      book(wFrom, wTo, -lp.wakeKwh / ((wTo - wFrom) / HOUR));
     }
     if (!touched) continue;
 
@@ -258,7 +262,7 @@ export function powerTrace(state: AppState, scannerId: string, date?: string): P
       napId: nap.id, status: nap.status, kind: nap.kind, lowPowerId: lp.id,
       restFrom: isoAt(restFrom), restTo: isoAt(Math.max(restFrom, Math.min(wakeStart, toMsExcl))),
       realizedKwh: kwh.realized, inProgressKwh: kwh.inProgress, plannedKwh: kwh.planned,
-      countsOn: napDate(nap),
+      countsOn: napDate(nap), readyAt: nap.readyAt,
     });
     totals.realized += kwh.realized;
     totals.inProgress += kwh.inProgress;

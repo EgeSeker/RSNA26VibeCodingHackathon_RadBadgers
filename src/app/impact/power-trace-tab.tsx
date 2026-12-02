@@ -4,7 +4,10 @@
  * ready baseline (gray) against the simulated draw (blue, dashed after now), with the saving
  * between them shaded: solid where it happened, hatched where it is still a projection
  * (rule 7). Status is never color alone: a legend names every mark, the projection is
- * hatched and dashed, and "Show table" lists every rest period. Numbers come from
+ * hatched and dashed, and "Show table" lists every rest period. Below the chart, "Saved
+ * today" and "Still projected today" are this scanner's share of the Today tab's cards
+ * (metrics.ts booking, with dollars and CO2), and the chart's own areas are shown apart, in
+ * kWh only, as "Rested during these 24 hours, by the minute". Numbers come from
  * power-trace-model.ts (engine: src/engine/trace.ts). Animation is off because state polls
  * every second. Power states are simulated (rule 2), and the chart says so.
  */
@@ -23,7 +26,7 @@ import { fmtKw, fmtTime } from '@/lib/format';
 import type { AppState } from '@/lib/types';
 import { isoAt } from '@/engine/time';
 import {
-  DEFAULT_TRACE_SCANNER, powerTraceView, tickLabel, type PowerTraceView, type TraceChartPoint,
+  DEFAULT_TRACE_SCANNER, powerTraceView, tickLabel, type PowerTraceView, type TraceChartPoint, type TraceLine,
 } from './power-trace-model';
 
 /**
@@ -71,7 +74,7 @@ function Legend({ v }: { v: PowerTraceView }) {
       <LegendItem swatch={<line x1="1" y1="6" x2="21" y2="6" stroke="var(--trace-draw)" strokeWidth="2" strokeDasharray="5 3" />} label="Planned draw" />
       {!v.alwaysReady && (
         <>
-          <LegendItem swatch={<rect x="1" y="1" width="20" height="10" rx="2" fill="var(--trace-saved)" />} label="Saved (realized)" />
+          <LegendItem swatch={<rect x="1" y="1" width="20" height="10" rx="2" fill="var(--trace-saved)" />} label="Rested so far (realized)" />
           <LegendItem swatch={<rect x="1" y="1" width="20" height="10" rx="2" fill={`url(#${HATCH_ID})`} />} label="Projected saving" />
         </>
       )}
@@ -88,8 +91,8 @@ function TraceTooltip({ active, payload }: { active?: boolean; payload?: readonl
       <div className="font-medium">{fmtTime(isoAt(d.ms))} · {d.phase}</div>
       <div className="tabular-nums"><span className="font-semibold">{fmtKw(draw)}</span> {d.draw === null ? 'planned draw' : 'simulated draw'}</div>
       <div className="tabular-nums text-muted-foreground">{fmtKw(d.baseline)} ready baseline</div>
-      {d.savedKw > EPS && <div className="tabular-nums">{fmtKw(d.savedKw)} saved</div>}
-      {d.projectedKw > EPS && <div className="tabular-nums">{fmtKw(d.projectedKw)} projected saving</div>}
+      {d.savedKw > EPS && <div className="tabular-nums">{fmtKw(d.savedKw)} below baseline, realized</div>}
+      {d.projectedKw > EPS && <div className="tabular-nums">{fmtKw(d.projectedKw)} below baseline, projected</div>}
     </div>
   );
 }
@@ -142,8 +145,8 @@ function RestTable({ v }: { v: PowerTraceView }) {
               <th className="py-1 pr-3 font-medium">State</th>
               <th className="py-1 pr-3 font-medium">Resting</th>
               <th className="py-1 pr-3 font-medium">Status</th>
-              <th className="py-1 pr-3 text-right font-medium">Saved</th>
-              <th className="py-1 text-right font-medium">Projected</th>
+              <th className="py-1 pr-3 text-right font-medium">Rested so far</th>
+              <th className="py-1 text-right font-medium">Still ahead</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
@@ -163,6 +166,25 @@ function RestTable({ v }: { v: PowerTraceView }) {
         </table>
       )}
     </div>
+  );
+}
+
+/** Label · value rows; each label carries its hint in a tooltip. */
+function HintList({ lines, className = '' }: { lines: TraceLine[]; className?: string }) {
+  return (
+    <dl className={`grid grid-cols-[1fr_auto] gap-x-3 text-sm tabular-nums ${className}`}>
+      {lines.map((m) => (
+        <div key={m.label} className="contents">
+          <dt>
+            <HintTooltip>
+              <TooltipTrigger className="cursor-help text-left underline decoration-dotted underline-offset-4">{m.label}</TooltipTrigger>
+              <TooltipContent>{m.hint}</TooltipContent>
+            </HintTooltip>
+          </dt>
+          <dd className="text-right">{m.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -187,9 +209,12 @@ function Totals({ v }: { v: PowerTraceView }) {
     <div className="grid grid-cols-[1fr_1fr_1.35fr] gap-3">
       <Card size="sm">
         <CardContent className="flex flex-col gap-0.5">
-          <span className="text-sm text-muted-foreground">Saved today on this scanner · realized</span>
-          <span className="text-3xl font-semibold tracking-tight">{v.realized.kwh}</span>
-          <span className="text-sm">{v.realized.usd} · {v.realized.co2}</span>
+          <span className="text-sm text-muted-foreground">Saved today · realized from finished naps</span>
+          <span className="text-3xl font-semibold tracking-tight">{v.saved.kwh}</span>
+          <span className="text-sm">{v.saved.usd} · {v.saved.co2}</span>
+          <span className="text-xs text-muted-foreground">
+            {v.shortName}’s share of “Energy saved today” on the first tab: whole naps, on the day they began, once they end.
+          </span>
         </CardContent>
       </Card>
       <Card size="sm">
@@ -199,29 +224,20 @@ function Totals({ v }: { v: PowerTraceView }) {
             <dt>Accepted, not finished</dt><dd className="text-right font-semibold">{v.projected.inProgress}</dd>
             <dt>Planned or on a card</dt><dd className="text-right font-semibold">{v.projected.planned}</dd>
           </dl>
-          <span className="text-xs text-muted-foreground">
-            Minutes before midnight only{v.projected.afterMidnight ? `; ${v.projected.afterMidnight} more falls after midnight` : ''}.
-          </span>
+          <span className="text-xs text-muted-foreground">Moves to “saved” only when a nap ends.</span>
         </CardContent>
       </Card>
       <Card size="sm">
         <CardContent className="flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">Where the saved kWh come from</span>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 text-sm tabular-nums">
-            {v.matches.map((m) => (
-              <div key={m.label} className="contents">
-                <dt>
-                  <HintTooltip>
-                    <TooltipTrigger className="cursor-help text-left underline decoration-dotted underline-offset-4">{m.label}</TooltipTrigger>
-                    <TooltipContent>{m.hint}</TooltipContent>
-                  </HintTooltip>
-                </dt>
-                <dd className="text-right">{m.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <span className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">Rested during these 24 hours, by the minute</span>
+            <span className="font-semibold tabular-nums">{v.byMinute.rested}</span>
+          </span>
+          <HintList lines={v.byMinute.rows} />
+          {/* The hatched area is a projection: kept apart from the rested rows above (rule 7). */}
+          <HintList lines={[v.byMinute.ahead]} className="border-t pt-1" />
           <span className="text-xs text-muted-foreground">
-            “Energy saved today” on the first tab counts {v.countedToday} from this scanner: whole naps, on the day they began, once they end.
+            Chart areas, split at midnight. Dollars and CO2 count only finished naps.
           </span>
         </CardContent>
       </Card>

@@ -1,19 +1,23 @@
 /**
  * Pure view model for /impact → Power trace (CLAUDE.md §14 P1-16). Every number comes from
- * `powerTrace` in src/engine/trace.ts and `impactSnapshot` in src/engine/metrics.ts
+ * `powerTrace` in src/engine/trace.ts and `energyTotals` / `napsOn` in src/engine/metrics.ts
  * (rule 7); this file only picks and formats. No React, so it is unit-tested in
  * power-trace-model.test.ts.
  *
- * Realized and projected stay apart: two bands on the chart, two cards below it, never one sum.
- * The "How this matches" rows explain the one place this tab and the Today tab differ: the
- * trace splits a nap at midnight and counts the elapsed part of a nap still resting, while
- * "Energy saved today" books a whole nap on the day it began, once it has ended.
+ * Two kinds of number, never mixed:
+ * - "Saved today" and "Still projected today" are this scanner's share of the Today tab's own
+ *   cards, booked exactly as metrics.ts books them: whole naps, on the day they began, saved
+ *   only once they end. Summed over the fleet they are the Today tab's numbers. Only these
+ *   carry dollars and CO2.
+ * - "Rested during these 24 hours, by the minute" is the area under the chart: it splits a nap
+ *   at midnight and counts the minutes of a nap still resting. Kilowatt-hours only, never
+ *   called "saved today", and each part says on which day it is booked.
  */
 import { shortScannerName } from '@/components/shared/nap-copy';
 import { resolveAssumptions } from '@/lib/config';
 import { addDays, atLocal, fmtDay, fmtKgCo2, fmtKw, fmtKwh, fmtTime, fmtUsd, toMs } from '@/lib/format';
 import type { AppState, NapStatus, Scanner } from '@/lib/types';
-import { REALIZED_NAP_STATUSES, impactSnapshot, withCostAndCarbon } from '@/engine/metrics';
+import { REALIZED_NAP_STATUSES, energyTotals, napsOn, withCostAndCarbon } from '@/engine/metrics';
 import { isoAt } from '@/engine/time';
 import { powerTrace, type PowerTrace, type TracePhase, type TracePoint } from '@/engine/trace';
 
@@ -75,12 +79,19 @@ export interface PowerTraceView {
   yMax: number;
   yTicks: number[];
   points: TraceChartPoint[];
-  realized: { kwh: string; usd: string; co2: string };
-  projected: { total: string; inProgress: string; planned: string; afterMidnight: string | null };
-  /** How the realized number breaks down, and how it relates to "Energy saved today". */
-  matches: TraceLine[];
-  /** kWh this scanner adds to "Energy saved today" on the Today tab (2 decimals). */
-  countedToday: string;
+  /** This scanner's share of "Energy saved today" (metrics.ts booking): finished naps that began today. */
+  saved: { kwh: string; usd: string; co2: string };
+  /** This scanner's share of the Today tab's "Still projected today" (metrics.ts booking). */
+  projected: { inProgress: string; planned: string };
+  /** The chart's areas, minute by minute inside these 24 hours. kWh only (2 decimals), never "saved today". */
+  byMinute: {
+    /** The solid area: every minute rested so far. Equals the sum of `rows`. */
+    rested: string;
+    /** Where each part of the solid area is booked. */
+    rows: TraceLine[];
+    /** The hatched area: rest still ahead before midnight. */
+    ahead: TraceLine;
+  };
   rows: TraceRow[];
   ariaLabel: string;
 }
@@ -147,45 +158,67 @@ export function powerTraceView(state: AppState, scannerId: string): PowerTraceVi
   const endMs = toMs(t.to);
   const dayName = (date: string) => fmtDay(atLocal(date, '12:00'));
 
-  // Where the realized kWh come from (they add up to t.realizedKwh).
-  const finishedToday = t.naps.filter((n) => isFinished(n.status) && n.countsOn === t.date);
-  const finishedEarlier = t.naps.filter((n) => isFinished(n.status) && n.countsOn < t.date);
-  const running = t.naps.filter((n) => !isFinished(n.status) && n.realizedKwh > 0);
-  const kwhOf = (ns: typeof t.naps) => ns.reduce((s, n) => s + n.realizedKwh, 0);
-  // What the Today tab counts for this scanner, from metrics.ts itself (not from the trace).
-  const snap = impactSnapshot(state, a);
-  const counted = snap.today.leaderboard.find((r) => r.scannerId === scanner.id)?.realizedKwh ?? 0;
+  // The Today tab's booking for this scanner, from metrics.ts itself (not from the trace).
+  const booked = energyTotals(napsOn(state, t.date).filter((n) => n.scannerId === scanner.id));
 
-  const matches: TraceLine[] = [
+  // Where each part of the solid area is booked (the rows add up to t.realizedKwh).
+  type Part = (typeof t.naps)[number];
+  const finishedToday = t.naps.filter((n) => isFinished(n.status) && n.countsOn === t.date);
+  const finishedEarlier = t.naps.filter((n) => isFinished(n.status) && n.countsOn !== t.date);
+  const running = t.naps.filter((n) => !isFinished(n.status) && n.realizedKwh !== 0);
+  const endsToday = (n: Part) => toMs(n.readyAt) <= endMs;
+  const runningToday = running.filter((n) => n.countsOn === t.date && endsToday(n));
+  const runningTonight = running.filter((n) => n.countsOn === t.date && !endsToday(n));
+  const runningEarlier = running.filter((n) => n.countsOn !== t.date);
+  const kwhOf = (ns: Part[]) => ns.reduce((sum, n) => sum + n.realizedKwh, 0);
+  const daysOf = (ns: Part[]) => [...new Set(ns.map((n) => dayName(n.countsOn)))].join(', ');
+
+  const rested: TraceLine[] = [
     {
-      label: 'Naps that began today and finished', value: fmtKwh(kwhOf(finishedToday), 2),
-      hint: `In “Energy saved today” on the first tab: ${fmtKwh(counted, 2)} from this scanner.`,
+      label: 'Began today and finished', value: fmtKwh(kwhOf(finishedToday), 2),
+      hint: `The same naps as “Saved today”: ${fmtKwh(booked.realizedKwh, 2)} from this scanner.`,
     },
   ];
   if (finishedEarlier.length) {
-    const days = [...new Set(finishedEarlier.map((n) => dayName(n.countsOn)))].join(', ');
-    matches.push({
+    rested.push({
       label: 'After midnight, from last night’s rest', value: fmtKwh(kwhOf(finishedEarlier), 2),
-      hint: `The Today tab books a nap on the day it began (${days}).`,
+      hint: `Booked on ${daysOf(finishedEarlier)}, the day it began, so it is not in today’s “Saved today”.`,
     });
   }
-  if (running.length) {
-    matches.push({
-      label: 'Resting now, so far', value: fmtKwh(kwhOf(running), 2),
-      hint: 'Counted as saved on the Today tab once the nap ends.',
+  if (runningEarlier.length) {
+    rested.push({
+      label: 'Resting since last night, so far', value: fmtKwh(kwhOf(runningEarlier), 2),
+      hint: `Booked on ${daysOf(runningEarlier)}, the day it began, once it ends. It never counts in today’s “Saved today”.`,
+    });
+  }
+  if (runningToday.length) {
+    rested.push({
+      label: 'Resting now, so far', value: fmtKwh(kwhOf(runningToday), 2),
+      hint: 'Counted in “Saved today” once the nap ends, later today.',
+    });
+  }
+  if (runningTonight.length) {
+    rested.push({
+      label: 'Resting tonight, so far', value: fmtKwh(kwhOf(runningTonight), 2),
+      hint: `Ends after midnight, and is then booked on ${dayName(t.date)}, the day it began, not on the day it ends.`,
     });
   }
 
   // Projected kWh of today's naps that fall after midnight (they belong to tomorrow's trace).
   const next = powerTrace(state, scanner.id, addDays(t.date, 1));
   const continuing = new Set(t.naps.filter((n) => n.inProgressKwh + n.plannedKwh > 0).map((n) => n.napId));
-  const afterMidnight = next.naps.filter((n) => continuing.has(n.napId)).reduce((s, n) => s + n.inProgressKwh + n.plannedKwh, 0);
+  const afterMidnight = next.naps.filter((n) => continuing.has(n.napId)).reduce((sum, n) => sum + n.inProgressKwh + n.plannedKwh, 0);
+  const ahead: TraceLine = {
+    label: 'Still ahead before midnight', value: fmtKwh(t.projectedKwh, 2),
+    hint: `The hatched area: the rest of naps resting now, accepted naps and plans, up to midnight.${
+      afterMidnight > 0 ? ` ${fmtKwh(afterMidnight)} more falls after midnight.` : ''}`,
+  };
 
   const yMaxKw = Math.max(...t.points.map((p) => Math.max(p.baselineKw, p.actualKw)));
   const axis = niceAxis(yMaxKw);
   const ticks: number[] = [];
   for (let ms = fromMs; ms <= endMs; ms += TICK_EVERY_H * HOUR_MS) ticks.push(ms);
-  const saved = withCostAndCarbon(t.realizedKwh, a);
+  const saved = withCostAndCarbon(booked.realizedKwh, a);
   const name = shortScannerName(scanner);
 
   return {
@@ -203,13 +236,9 @@ export function powerTraceView(state: AppState, scannerId: string): PowerTraceVi
     yMax: axis.max,
     yTicks: axis.ticks,
     points: chartPoints(t, scanner, nowMs),
-    realized: { kwh: fmtKwh(saved.kwh), usd: fmtUsd(saved.usd), co2: fmtKgCo2(saved.kgCo2) },
-    projected: {
-      total: fmtKwh(t.projectedKwh), inProgress: fmtKwh(t.inProgressKwh), planned: fmtKwh(t.plannedKwh),
-      afterMidnight: afterMidnight > 0 ? fmtKwh(afterMidnight) : null,
-    },
-    matches,
-    countedToday: fmtKwh(counted, 2),
+    saved: { kwh: fmtKwh(saved.kwh), usd: fmtUsd(saved.usd), co2: fmtKgCo2(saved.kgCo2) },
+    projected: { inProgress: fmtKwh(booked.inProgressKwh), planned: fmtKwh(booked.plannedKwh) },
+    byMinute: { rested: fmtKwh(t.realizedKwh, 2), rows: rested, ahead },
     rows: t.naps.map((n) => {
       const label = scanner.lowPower.find((l) => l.id === n.lowPowerId)?.label ?? n.lowPowerId;
       const from = toMs(n.restFrom) === fromMs ? 'midnight' : fmtTime(n.restFrom);
@@ -224,6 +253,6 @@ export function powerTraceView(state: AppState, scannerId: string): PowerTraceVi
     }),
     ariaLabel: scanner.alwaysReady
       ? `${name} power today: a flat line at ${fmtKw(scanner.readyKw)}. Always ready, never power-saves.`
-      : `${name} power today against its ${fmtKw(scanner.readyKw)} ready baseline: ${fmtKwh(t.realizedKwh)} saved so far, ${fmtKwh(t.projectedKwh)} projected for the rest of the day, ${t.naps.length} rest ${t.naps.length === 1 ? 'period' : 'periods'}.`,
+      : `${name} power today against its ${fmtKw(scanner.readyKw)} ready baseline, ${t.naps.length} rest ${t.naps.length === 1 ? 'period' : 'periods'}: ${fmtKwh(t.realizedKwh)} rested so far and ${fmtKwh(t.projectedKwh)} still ahead before midnight, by the minute. Saved today from finished naps: ${fmtKwh(booked.realizedKwh)}.`,
   };
 }
