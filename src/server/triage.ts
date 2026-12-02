@@ -8,9 +8,9 @@
 import {
   TriageResultSchema, type Action, type ActionOf, type DispatchResult, type TriageFn, type TriageInput, type TriageResult,
 } from '@/lib/actions';
-import { aiConfig } from '@/lib/config';
 import type { AppState } from '@/lib/types';
 import { fallbackTriage } from '@/ai/fallback';
+import { aiTriage } from '@/ai/triage';
 
 /** Workstream B's deterministic fallback (src/ai/fallback.ts), guarded by `safeTriage`. */
 export const triage: TriageFn = fallbackTriage;
@@ -53,18 +53,22 @@ export function aiTriageInput(
 }
 
 /**
- * Background AI triage after `concern.submit` (CLAUDE.md §10). With
- * AI_PROVIDER=mock (the default) nothing more happens: the fallback result stands.
- *
- * TODO(workstream B / integrator): call src/ai/triage.ts here, e.g.
- *   void aiTriage(input).then((r) => r && dispatch(
- *     { type: 'concern.triaged', submissionId, result: r.result, source: r.source }, 'ai'));
- * It must time out (10 s), validate with zod, and swallow errors (rule 11).
+ * Background AI triage after `concern.submit` (CLAUDE.md §10), via src/ai/triage.ts:
+ * the baked or in-memory cache first, then the model when AI_PROVIDER=anthropic
+ * (10 s timeout, one retry, zod-validated, guarded). On success it dispatches
+ * `concern.triaged`; on any failure the fallback result stands (rule 11).
+ * With AI_PROVIDER=mock only the cache is used, so nothing goes over the network.
+ * Returns the promise for tests; callers fire and forget.
  */
-export function startAiTriage(submissionId: string, input: TriageInput): void {
-  if (aiConfig().provider === 'mock') return;
-  void submissionId;
-  void input;
+export function startAiTriage(submissionId: string, input: TriageInput): Promise<void> {
+  return aiTriage(input).then(async (r) => {
+    if (!r) return;
+    // Lazy import: the store imports the reducers, which import this file.
+    const { dispatch } = await import('./store');
+    dispatch({ type: 'concern.triaged', submissionId, result: r.result, source: r.source }, 'ai');
+  }).catch((err) => {
+    console.warn('[ai:triage] result not applied; the fallback stands', err instanceof Error ? err.message : err);
+  });
 }
 
 /**

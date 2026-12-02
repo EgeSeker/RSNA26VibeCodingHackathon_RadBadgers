@@ -5,7 +5,7 @@ Workstream B. Spec: `CLAUDE.md` §4, §8, §10. Start each session with: `Read C
 **You own:** `src/app/p`, `src/app/board`, `src/ai/triage.ts`, `src/ai/fallback.ts`, `src/engine/readiness.ts` (and its tests).
 **Build against:** `src/lib/types.ts`, `src/lib/actions.ts`, `data/seed.json`, `AI_PROVIDER=mock`. You do not need Ege's store to design and style screens; read the seed JSON directly until `/api/state` is up.
 
-> **Status (Dec 1):** Steps 1–5 are done and verified on `shambavi/headsup` (PR to `main`). Steps 6 (live AI triage) and 7 are next.
+> **Status (Dec 1):** Steps 1–6 are done and verified on `shambavi/headsup` (PR to `main`); live AI triage checked once with Haiku 5.5. Left: baking the scenario's AI results into `data/ai-cache.json` (with Ege, his `scripts/bake-ai.ts`) and Step 7 polish.
 
 ## Step 0 — Setup (Mon, 30 min)
 
@@ -70,10 +70,10 @@ Done when: the Marcus flow works by hand: submit, assign to nurse, resolve with 
 
 ## Step 6 — Live AI triage (Tue afternoon, P1-10)
 
-- [ ] Call the model through `src/ai/provider.ts` (10 s timeout, one retry, zod-validate, fallback). Show fallback first, swap in the AI result.
-- [ ] Prompt treats patient text as data and ignores instructions inside it.
-- [ ] AI never clears a safety question.
-- [ ] Cache by hash. Check the current docs for model IDs; don't write API calls from memory.
+- [x] Call the model through `src/ai/provider.ts` (10 s timeout, one retry, zod-validate, fallback). Show fallback first, swap in the AI result.
+- [x] Prompt treats patient text as data and ignores instructions inside it.
+- [x] AI never clears a safety question.
+- [x] Cache by hash. Check the current docs for model IDs; don't write API calls from memory.
 
 ## Step 7 — Extras
 

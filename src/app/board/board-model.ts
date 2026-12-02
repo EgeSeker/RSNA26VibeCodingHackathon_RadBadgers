@@ -124,9 +124,7 @@ export function freesSlot(outcome: ResolutionOutcome): boolean {
 }
 
 /** Categories where AI and rules must never be read as clearance (rule 5). */
-export const SAFETY_CATEGORIES: readonly ConcernCategory[] = [
-  'implant_device', 'metal_foreign_body', 'pregnancy_breastfeeding', 'contrast_allergy', 'kidney_function', 'sedation_medication',
-];
+export { SAFETY_CATEGORIES } from '@/ai/fallback';
 
 /** Small tag from ai.source (§10). */
 export function sourceTag(source: Concern['ai']['source']): string {

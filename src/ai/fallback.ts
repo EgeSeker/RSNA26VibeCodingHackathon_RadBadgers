@@ -101,6 +101,11 @@ const SPANISH_HINTS = [
   'soy', 'tuve', 'puedo',
 ] as const;
 
+/** Safety questions that rules and AI never clear, downgrade or drop (rule 5). */
+export const SAFETY_CATEGORIES: readonly ConcernCategory[] = [
+  'implant_device', 'metal_foreign_body', 'pregnancy_breastfeeding', 'contrast_allergy', 'kidney_function', 'sedation_medication',
+];
+
 // ── Routing table (CLAUDE.md §8.2) ──────────────────────────────────────────
 
 export interface Route { ownerRole: Role; severity: ConcernSeverity; extraSetupMinEstimate: TriageConcern['extraSetupMinEstimate'] }
