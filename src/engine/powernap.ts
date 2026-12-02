@@ -144,12 +144,21 @@ function napIntervalMs(nap: Nap): [number, number] {
   return [toMs(from), toMs(to)];
 }
 
+/**
+ * kW saved for each minute spent resting in `lp`: ready power minus the state's draw. Entering
+ * and waking count at ready power (§7.2 step 4), so they save nothing. The power trace
+ * (trace.ts) uses this too, so its area and realizedKwh come from one model.
+ */
+export function restSavingKw(scanner: Pick<ScannerProfile, 'readyKw'>, lp: Pick<LowPowerState, 'kw'>): number {
+  return scanner.readyKw - lp.kw;
+}
+
 /** §7.2 step 9: saving from the minutes actually spent in the state (napStart → wokeAt). Never negative. */
 export function realizedKwhFor(nap: Nap, scanner: Scanner | ScannerProfile, wokeAt: ISO): number {
   const lp = scanner.lowPower.find((l) => l.id === nap.lowPowerId);
   if (!lp) return 0;
   const minutes = Math.max(0, minutesBetween(nap.napStart, wokeAt));
-  return Math.max(0, round3((scanner.readyKw - lp.kw) * minutes / 60 - (lp.wakeKwh ?? 0)));
+  return Math.max(0, round3(restSavingKw(scanner, lp) * minutes / 60 - (lp.wakeKwh ?? 0)));
 }
 
 // ── §7.3 hard constraints ───────────────────────────────────────────────────
