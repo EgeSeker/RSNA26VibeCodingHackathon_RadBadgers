@@ -1,0 +1,35 @@
+# Keep the build context small and free of secrets. The image runs `npm ci`
+# and `npm run build` itself, so local installs and builds are never copied.
+
+# git and tooling
+.git
+.gitattributes
+.claude
+.vscode
+.idea
+.vercel
+
+# dependencies and build output
+node_modules
+.next
+out
+build
+dist
+coverage
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# secrets: never send .env files into the image (.env.example is safe)
+.env
+.env.*
+!.env.example
+*.pem
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# the Docker files themselves
+Dockerfile
+.dockerignore

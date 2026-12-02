@@ -48,6 +48,8 @@ npm run dev                     # http://localhost:3000
 | `npm run bake-ai` | run the scripted scenario's AI inputs once and cache the results |
 | `npm run demo` | production build and start |
 
+To run it as one container, or to put it online so judges can open the patient page on their phones, see [docs/DEPLOY.md](docs/DEPLOY.md): one instance only, and a restart resets the demo. If you build for the demo and then go back to `npm run dev`, delete `.next` first.
+
 ## Screens
 
 | Route | For | Purpose |
