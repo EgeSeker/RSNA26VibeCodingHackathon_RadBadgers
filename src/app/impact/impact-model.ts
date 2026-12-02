@@ -10,7 +10,7 @@ import {
   DEFAULT_NAPS_PER_DAY, WHAT_IF_BOUNDS, impactSnapshot, meanOf, topCategories, whatIf,
   type ImpactSnapshot, type TrendDay, type WhatIfDefaults, type WhatIfInput,
 } from '@/engine/metrics';
-import { CATEGORY_LABEL, summaryInput, templateSummary } from '@/ai/summary-template';
+import { CATEGORY_LABEL, summaryInput, summaryMatchesInput, templateSummary } from '@/ai/summary-template';
 
 const DASH = '—';
 
@@ -135,7 +135,10 @@ export interface CareDayRow { date: string; label: string; partial: boolean; res
 export interface PrepRow { category: ConcernCategory; label: string; count: number; tip: string }
 
 export interface TrendsView {
-  /** The AI summary when the server stored one, else the template (always available, offline). */
+  /**
+   * The AI summary when the server stored one whose numbers still match the screen, else the
+   * template (always available, offline).
+   */
   summary: WeeklySummary;
   sourceLabel: 'AI' | 'Template';
   categories: CategoryBar[];
@@ -150,9 +153,11 @@ const CATEGORY_BARS = 6;
 
 export function trendsViewFrom(state: AppState, snap: ImpactSnapshot): TrendsView {
   const a = resolveAssumptions(state.assumptions);
-  const template = templateSummary(summaryInput(snap, a), state.clock.now);
+  const input = summaryInput(snap, a);
+  const template = templateSummary(input, state.clock.now);
   const stored = state.weeklySummary;
-  const useStored = !!stored && stored.source !== 'fallback';
+  // An AI summary is a snapshot (7:05 PM sim time): once the numbers move on, the template is honest.
+  const useStored = !!stored && stored.source !== 'fallback' && summaryMatchesInput(stored, input);
   const summary = useStored ? stored : template;
 
   const all = topCategories(snap.week.days, CONCERN_CATEGORIES.length);

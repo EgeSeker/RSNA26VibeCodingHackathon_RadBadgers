@@ -12,6 +12,7 @@ import type { Assumptions } from '../lib/config.ts';
 import type { ConcernCategory, ISO, WeeklySummary } from '../lib/types.ts';
 import { CO2_FACTOR_AVOIDED, CO2_FACTOR_USED } from '../lib/config.ts';
 import { meanOf, type ImpactSnapshot } from '../engine/metrics.ts';
+import { isGrounded } from './grounding.ts';
 
 /** Staff-facing names for concern categories (trends, summary, prep suggestions). */
 export const CATEGORY_LABEL: Record<ConcernCategory, string> = {
@@ -148,4 +149,15 @@ export function templateSummary(input: SummaryInput, at: ISO): WeeklySummary {
     prepSuggestions: input.topCategories.slice(0, 3).map((t) => ({ category: t.category, text: PREP_TIPS[t.category] })),
     source: 'fallback', at,
   };
+}
+
+/**
+ * Does a stored AI summary still match the numbers on screen? True when every number in its
+ * text is grounded in `input`, the summary input of the current state. The AI summary is
+ * written once (src/server/weekly-summary.ts, 7:05 PM sim time); a later finished nap, a new
+ * day or a price or CO2 factor edited on /about changes the numbers, and /impact then shows
+ * the live template instead of text that no longer agrees with the counters (rule 7).
+ */
+export function summaryMatchesInput(summary: WeeklySummary, input: SummaryInput): boolean {
+  return isGrounded([summary.care, summary.cost, summary.carbon, ...summary.actions, ...summary.prepSuggestions.map((p) => p.text)], input);
 }
