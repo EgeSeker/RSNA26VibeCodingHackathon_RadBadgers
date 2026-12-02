@@ -17,7 +17,7 @@ import { EXTRA_SETUP_OPTIONS, FREE_TEXT_MAX, STAFF_BY_ROLE } from '@/lib/config'
 import { fmtTime } from '@/lib/format';
 import { RESOLUTION_OUTCOMES, ROLES, type AppState, type Concern, type ResolutionOutcome, type Role } from '@/lib/types';
 import {
-  CATEGORY_LABEL, OUTCOME_LABEL, ROLE_LABEL, SAFETY_CATEGORIES, countdownText, freesSlot,
+  CATEGORY_LABEL, OUTCOME_LABEL, ROLE_LABEL, SAFETY_CATEGORIES, countdownText, freesSlot, slotTimeText,
 } from './board-model';
 import { SeverityChip, SourceChip } from './chips';
 
@@ -69,7 +69,7 @@ export function ConcernDialog({ concern: c, state, role, dispatch, onClose }: {
             <SourceChip source={c.ai.source} />
           </DialogTitle>
           <DialogDescription className="text-sm">
-            {slot ? <>{slot.exam?.name} on {scanner?.name ?? slot.scannerId} at {fmtTime(slot.start)}{slot.status !== 'scheduled' ? ` (${slot.status})` : ''}</> : 'No slot'}
+            {slot ? <>{slot.exam?.name} on {scanner?.name ?? slot.scannerId} at {slotTimeText(slot.start, now)}{slot.status !== 'scheduled' ? ` (${slot.status})` : ''}</> : 'No slot'}
             {' · '}Owner: {ROLE_LABEL[c.ownerRole]}{c.assignee ? ` (${c.assignee})` : ', unassigned'}
             {open && <> · Resolve by {fmtTime(c.resolveBy)} ({countdownText(c.resolveBy, now)})</>}
           </DialogDescription>

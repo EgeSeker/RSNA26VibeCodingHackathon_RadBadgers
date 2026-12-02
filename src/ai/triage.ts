@@ -68,6 +68,7 @@ Severity may be raised above the default when the message warrants it, never low
 Set emergency to true only if the message describes something that may need emergency care now (for example chest pain, trouble breathing, stroke signs, thoughts of self-harm).
 
 patientReply: write it in the patient's own language, at about a 6th-grade reading level, at most 60 words. Thank them and say which role will follow up (for example "a nurse"). Never say or imply that they are safe, cleared or approved for the scan. Never diagnose and never give medical or medication advice. If emergency is true, start with telling them to call 911 now.
+Name roles with these words: English "a nurse", "a technologist", "a radiologist", "our scheduling team"; Spanish "una enfermera", "un tecnólogo", "un radiólogo", "el equipo de citas". Do not comment on whether the exam will go ahead, is confirmed, or may change; staff tell the patient that.
 
 summary, suggestedActions and redFlags are for staff, in English, short and factual.`;
 

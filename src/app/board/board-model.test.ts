@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apply, at, ELENA_TEXT, ELENA_TOKEN, MARCUS_TEXT, MARCUS_TOKEN, seedAt } from '@/server/test-helpers';
-import { boardColumns, boardCounts, columnOf, countdownText, matchesFilter, timeToScanText } from './board-model';
+import { boardColumns, boardCounts, columnOf, countdownText, matchesFilter, slotTimeText, timeToScanText } from './board-model';
 
 describe('board model', () => {
   it('maps statuses to the four columns (escalated: by assignee)', () => {
@@ -10,6 +10,11 @@ describe('board model', () => {
     expect(columnOf({ status: 'escalated', assignee: 'Dana K.' })).toBe('assigned');
     expect(columnOf({ status: 'in_progress', assignee: 'Dana K.' })).toBe('in_progress');
     expect(columnOf({ status: 'resolved' })).toBe('resolved');
+  });
+
+  it('shows the day for a slot that is not today (Elena rebooked to Thursday)', () => {
+    expect(slotTimeText(at('14:10'), at('11:05'))).toBe('2:10 PM');
+    expect(slotTimeText('2026-12-03T10:30:00-06:00', at('08:21'))).toBe('Thu, Dec 3 · 10:30 AM');
   });
 
   it('countdown and time-to-scan words', () => {

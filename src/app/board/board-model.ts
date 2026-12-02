@@ -4,7 +4,7 @@
  */
 import { isOverdue } from '@/engine/readiness';
 import { STAFF_BY_ROLE } from '@/lib/config';
-import { fmtDuration, minutesBetween, toMs } from '@/lib/format';
+import { fmtDay, fmtDuration, fmtTime, localDate, minutesBetween, toMs } from '@/lib/format';
 import { compareConcernsForBoard } from '@/lib/rules';
 import {
   SLOT_FREEING_OUTCOMES, type Concern, type ConcernCategory, type ConcernSeverity, type ISO, type ResolutionOutcome, type Role,
@@ -88,6 +88,11 @@ export function minutesLeft(resolveBy: ISO, now: ISO): number {
 export function countdownText(resolveBy: ISO, now: ISO): string {
   const m = minutesLeft(resolveBy, now);
   return m > 0 ? `${fmtDuration(m)} left` : m === 0 ? 'due now' : `overdue ${fmtDuration(-m)}`;
+}
+
+/** '2:10 PM' for a slot on the same day as `now`, else 'Thu, Dec 3 · 10:30 AM' (rebooked slots). */
+export function slotTimeText(slotStart: ISO, now: ISO): string {
+  return localDate(slotStart) === localDate(now) ? fmtTime(slotStart) : `${fmtDay(slotStart)} · ${fmtTime(slotStart)}`;
 }
 
 /** 'in 3 h 5 min' / 'started 10 min ago'. */
